@@ -33,6 +33,17 @@ dev server returns 200 and renders the hydration placeholder + empty state.
 - [x] Tests: all 120 input combos valid; KB weeks only use KB/bodyweight; swings
       get 15–20 reps
 
+## Extension: PWA / installable ✅
+
+- [x] `src/app/manifest.ts` — installable web app (standalone, pink theme, dark bg)
+- [x] Placeholder icons: `public/icon-192.png`, `icon-512.png`,
+      `icon-512-maskable.png`, plus `src/app/icon.png` (favicon) &
+      `src/app/apple-icon.png` (iOS). **Swap these files with the real logo —
+      paths/manifest don't change.**
+- [x] `viewport.themeColor` + `appleWebApp` metadata in `layout.tsx`
+- Install: deploy (HTTPS) → iPhone Safari "Add to Home Screen" / Android Chrome
+  "Install". Offline-launch service worker NOT added yet (optional later).
+
 ## Nice-to-haves parked for later (from the brief)
 
 Design already leaves room for these:

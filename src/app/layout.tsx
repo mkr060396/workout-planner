@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,19 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Weekly Workout Planner",
   description: "Plan a training week of strength sessions and runs.",
+  // Lets iOS show the app title + treat it as a standalone web app when the
+  // user adds it to their home screen. (Next auto-adds the manifest + icon tags
+  // from manifest.ts / app/icon.png / app/apple-icon.png.)
+  appleWebApp: {
+    capable: true,
+    title: "Workout",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+// Theme colour drives the browser/OS UI accent (and the address bar on mobile).
+export const viewport: Viewport = {
+  themeColor: "#ec4899",
 };
 
 export default function RootLayout({
