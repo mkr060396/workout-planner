@@ -22,6 +22,7 @@ import {
 } from "@/lib/exercises";
 import { Modal } from "./Modal";
 import { RunForm } from "./RunForm";
+import { Select, type SelectOption } from "./Select";
 
 interface DayCardProps {
   day: Day;
@@ -44,7 +45,7 @@ export function DayCard({ day, equipment }: DayCardProps) {
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-semibold">{WEEKDAY_LABELS[day.weekday]}</h3>
         {hasLift && (
-          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+          <span className="rounded-full bg-pink-100 px-2 py-0.5 text-xs font-medium text-pink-700 dark:bg-pink-950 dark:text-pink-300">
             {FOCUS_LABELS[day.liftSession!.focus]}
           </span>
         )}
@@ -133,7 +134,7 @@ function LiftSectionView({
             type="checkbox"
             checked={session.done}
             onChange={() => toggleLiftDone(day.weekday)}
-            className="h-4 w-4 accent-blue-600"
+            className="h-4 w-4 accent-pink-600"
           />
           <span className={session.done ? "text-neutral-400 line-through" : ""}>
             Lift done
@@ -141,7 +142,7 @@ function LiftSectionView({
         </label>
         <button
           onClick={onToggleEditing}
-          className="rounded-md px-2 py-0.5 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+          className="rounded-md px-2 py-0.5 text-xs font-medium text-pink-500 hover:bg-pink-50 dark:hover:bg-pink-950/40"
         >
           {editing ? "Done editing" : "Edit"}
         </button>
@@ -231,18 +232,13 @@ function ExerciseEditRow({
     <li className="rounded-lg bg-neutral-50 p-2 dark:bg-neutral-800/50">
       <div className="flex items-center gap-2">
         {/* Swap: pick another exercise in the same category */}
-        <select
+        <Select
           value={exerciseId}
-          onChange={(e) => swapExercise(weekday, index, e.target.value)}
-          className="min-w-0 flex-1 rounded border border-neutral-300 bg-transparent px-1.5 py-1 text-sm dark:border-neutral-700"
-          aria-label="Swap exercise"
-        >
-          {swapChoices.map((ex) => (
-            <option key={ex.id} value={ex.id}>
-              {ex.name}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => swapExercise(weekday, index, v)}
+          options={swapChoices.map((ex) => ({ value: ex.id, label: ex.name }))}
+          ariaLabel="Swap exercise"
+          className="min-w-0 flex-1"
+        />
         <button
           onClick={() => removeExercise(weekday, index)}
           aria-label="Remove exercise"
@@ -293,36 +289,31 @@ function AddExerciseControl({
 }) {
   const addExercise = useProgramStore((s) => s.addExercise);
 
-  // Group available exercises by category for a tidy <optgroup> list.
-  const grouped = useMemo(() => {
-    const groups: Record<string, { id: string; name: string }[]> = {};
+  // Available exercises as flat options, grouped contiguously by category so
+  // the Select shows one header per category (library order isn't grouped once
+  // kettlebell moves are mixed in, so we bucket-then-flatten here).
+  const options = useMemo<SelectOption[]>(() => {
+    const groups: Record<string, SelectOption[]> = {};
     for (const ex of availableExercises(equipment)) {
-      (groups[ex.category] ??= []).push({ id: ex.id, name: ex.name });
+      (groups[ex.category] ??= []).push({
+        value: ex.id,
+        label: ex.name,
+        group: ex.category,
+      });
     }
-    return groups;
+    return Object.values(groups).flat();
   }, [equipment]);
 
   return (
-    <select
-      // Controlled back to "" so it acts as a one-shot picker.
+    <Select
+      // value="" so it stays on the placeholder and acts as a one-shot picker.
       value=""
-      onChange={(e) => {
-        if (e.target.value) addExercise(weekday, e.target.value);
-      }}
-      className="w-full rounded-lg border border-dashed border-blue-400 bg-transparent px-2 py-1.5 text-sm text-blue-700 dark:text-blue-300"
-      aria-label="Add exercise"
-    >
-      <option value="">+ Add exercise…</option>
-      {Object.entries(grouped).map(([category, items]) => (
-        <optgroup key={category} label={category}>
-          {items.map((ex) => (
-            <option key={ex.id} value={ex.id}>
-              {ex.name}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
+      onChange={(v) => addExercise(weekday, v)}
+      options={options}
+      placeholder="+ Add exercise…"
+      ariaLabel="Add exercise"
+      triggerClassName="border-dashed border-pink-400 text-pink-700 dark:text-pink-300"
+    />
   );
 }
 
@@ -334,21 +325,16 @@ function MoveSessionControl({ weekday }: { weekday: Weekday }) {
   const moveSession = useProgramStore((s) => s.moveSession);
 
   return (
-    <select
+    <Select
       value=""
-      onChange={(e) => {
-        if (e.target.value) moveSession(weekday, e.target.value as Weekday);
-      }}
-      className="w-full rounded-lg border border-neutral-300 bg-transparent px-2 py-1.5 text-sm dark:border-neutral-700"
-      aria-label="Move session to another day"
-    >
-      <option value="">Move session to…</option>
-      {WEEKDAYS.filter((w) => w !== weekday).map((w) => (
-        <option key={w} value={w}>
-          {WEEKDAY_LABELS[w]}
-        </option>
-      ))}
-    </select>
+      onChange={(v) => moveSession(weekday, v as Weekday)}
+      options={WEEKDAYS.filter((w) => w !== weekday).map((w) => ({
+        value: w,
+        label: WEEKDAY_LABELS[w],
+      }))}
+      placeholder="Move session to…"
+      ariaLabel="Move session to another day"
+    />
   );
 }
 

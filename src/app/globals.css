@@ -3,6 +3,11 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* Tell the browser to render NATIVE controls (select dropdowns, scrollbars,
+     checkboxes) in a light palette by default. The dark override below flips
+     this so the <select> popup matches our dark theme instead of showing a
+     white list with unreadable text. */
+  color-scheme: light;
 }
 
 @theme inline {
@@ -16,6 +21,9 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    /* Native controls now render dark → the select popup gets a dark
+       background with light text, matching the rest of the UI. */
+    color-scheme: dark;
   }
 }
 

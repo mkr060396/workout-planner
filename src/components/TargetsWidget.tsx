@@ -96,7 +96,7 @@ function ProgressCard({
         <div
           className={
             "h-full rounded-full transition-all " +
-            (hit ? "bg-green-500" : "bg-blue-500")
+            (hit ? "bg-green-500" : "bg-pink-500")
           }
           style={{ width: `${pct}%` }}
         />

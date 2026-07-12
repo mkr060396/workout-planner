@@ -112,7 +112,7 @@ export function GenerateForm({ isRegenerate, onDone }: GenerateFormProps) {
       <button
         type="submit"
         disabled={!isValid}
-        className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+        className="w-full rounded-xl bg-pink-600 px-4 py-3 font-semibold text-white transition hover:bg-pink-700 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {isRegenerate ? "Replace my week" : "Generate my week"}
       </button>
@@ -169,7 +169,7 @@ function SegmentedGroup<T extends string | number>({
             className={
               "rounded-lg border px-3 py-1.5 text-sm transition " +
               (selected
-                ? "border-blue-600 bg-blue-600 text-white"
+                ? "border-pink-600 bg-pink-600 text-white"
                 : "border-neutral-300 hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-600")
             }
           >
