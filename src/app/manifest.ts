@@ -18,12 +18,14 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Weekly Workout Planner",
-    short_name: "Workout",
+    short_name: "Workout Planner",
     description: "Plan a training week of strength sessions and runs.",
     start_url: "/",
     display: "standalone",
     background_color: "#0a0a0a",
-    theme_color: "#ec4899",
+    // Dark so the installed app's status bar blends with the UI (a single value
+    // here — the per-scheme handling lives in layout.tsx's viewport.themeColor).
+    theme_color: "#0a0a0a",
     icons: [
       {
         src: "/icon-192.png",

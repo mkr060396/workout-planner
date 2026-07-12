@@ -25,9 +25,14 @@ export const metadata: Metadata = {
   },
 };
 
-// Theme colour drives the browser/OS UI accent (and the address bar on mobile).
+// Colour of the mobile browser's status-bar area. Match it to the page
+// background (per colour scheme) so it blends in instead of showing a coloured
+// bar. These values mirror --background in globals.css.
 export const viewport: Viewport = {
-  themeColor: "#ec4899",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export default function RootLayout({
