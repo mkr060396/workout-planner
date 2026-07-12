@@ -32,8 +32,10 @@ export function TargetsWidget({ program }: { program: Program }) {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {/* Strength = pink, running = emerald — matching the rest of the UI. */}
       <ProgressCard
         label="Lifts"
+        color="pink"
         done={liftsDone}
         target={liftsTarget}
         unit=""
@@ -41,6 +43,7 @@ export function TargetsWidget({ program }: { program: Program }) {
       />
       <ProgressCard
         label="Distance"
+        color="emerald"
         done={round1(kmDone)}
         target={kmTarget}
         unit="km"
@@ -50,14 +53,33 @@ export function TargetsWidget({ program }: { program: Program }) {
   );
 }
 
+/**
+ * Per-metric colour classes. These are written as full literal class names
+ * (not `bg-${color}-500`) so Tailwind's scanner keeps them in the build.
+ */
+const COLORS = {
+  pink: {
+    bar: "bg-pink-500",
+    barHit: "bg-pink-600",
+    text: "text-pink-600 dark:text-pink-400",
+  },
+  emerald: {
+    bar: "bg-emerald-500",
+    barHit: "bg-emerald-600",
+    text: "text-emerald-600 dark:text-emerald-400",
+  },
+} as const;
+
 function ProgressCard({
   label,
+  color,
   done,
   target,
   unit,
   onTargetChange,
 }: {
   label: string;
+  color: keyof typeof COLORS;
   done: number;
   target: number;
   unit: string;
@@ -66,15 +88,32 @@ function ProgressCard({
   // Percentage for the bar, capped at 100% (target of 0 => empty bar).
   const pct = target > 0 ? Math.min(100, (done / target) * 100) : 0;
   const hit = target > 0 && done >= target;
+  const c = COLORS[color];
 
   return (
     <div className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
       <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-sm font-medium text-neutral-600 dark:text-neutral-300">
+        <span className="flex items-center gap-1.5 text-sm font-medium text-neutral-600 dark:text-neutral-300">
           {label}
+          {/* Explicit "done" cue when the target is reached — clearer than
+              colour alone (and works regardless of colour perception). */}
+          {hit && (
+            <span
+              role="img"
+              aria-label="Target reached"
+              title="Target reached"
+              className={
+                "inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white " +
+                c.barHit
+              }
+            >
+              ✓
+            </span>
+          )}
         </span>
         <span className="text-sm">
-          <strong className={hit ? "text-green-600 dark:text-green-400" : ""}>
+          {/* On hit, tint the number in the metric's own colour. */}
+          <strong className={hit ? c.text : ""}>
             {done}
             {unit && ` ${unit}`}
           </strong>{" "}
@@ -96,7 +135,7 @@ function ProgressCard({
         <div
           className={
             "h-full rounded-full transition-all " +
-            (hit ? "bg-green-500" : "bg-pink-500")
+            (hit ? c.barHit : c.bar)
           }
           style={{ width: `${pct}%` }}
         />
