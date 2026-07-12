@@ -74,7 +74,7 @@ export function GenerateForm({ isRegenerate, onDone }: GenerateFormProps) {
       )}
 
       {/* Days per week */}
-      <Field label="Days per week" hint="Strength days. Runs are added on top.">
+      <Field label="Days per week">
         <SegmentedGroup
           options={DAYS_OPTIONS.map((d) => ({ value: d, label: String(d) }))}
           value={days}

@@ -41,7 +41,7 @@ export function DayCard({ day, equipment }: DayCardProps) {
 
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
-      <div>
+    <div className="mb-3">
       {/* Header: weekday + focus badge */}
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-semibold">{WEEKDAY_LABELS[day.weekday]}</h3>

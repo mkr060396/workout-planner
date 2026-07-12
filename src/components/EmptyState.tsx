@@ -12,10 +12,7 @@ export function EmptyState() {
       <div className="mb-6 text-center">
         <h1 className="text-3xl font-bold">Weekly Workout Planner</h1>
         <p className="mt-2 text-neutral-500">
-          Answer a few questions and we&apos;ll build your training week —
-          strength sessions with exercises &amp; sets, ready for you to tweak
-          and add runs to.
-        </p>
+        Skip the planning! Answer four questions and get a ready-to-follow week of lifts and runs</p>
       </div>
       <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
         <GenerateForm />
