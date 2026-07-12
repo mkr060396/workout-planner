@@ -40,7 +40,8 @@ export function DayCard({ day, equipment }: DayCardProps) {
   const isRest = !hasLift && !hasRuns;
 
   return (
-    <div className="flex flex-col rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+    <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+      <div>
       {/* Header: weekday + focus badge */}
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-semibold">{WEEKDAY_LABELS[day.weekday]}</h3>
@@ -79,6 +80,7 @@ export function DayCard({ day, equipment }: DayCardProps) {
       {isRest && (
         <p className="py-6 text-center text-sm text-neutral-400">Rest day</p>
       )}
+      </div>
 
       {/* Add-run button (always available — runs can go on any day) */}
       <button
