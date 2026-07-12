@@ -1,36 +1,118 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Weekly Workout Planner
 
-## Getting Started
+A personal web app for planning one training week that mixes **strength** and
+**running**. Answer four questions and a rule-based generator builds a sensible
+week of lift sessions; you add runs, tweak everything, tick things off, and
+track weekly targets. All data lives in your browser — no accounts, no backend.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install     # first time only
+npm run dev     # start the dev server
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other scripts:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build   # production build
+npm test        # run the unit tests (Vitest)
+npm run lint    # ESLint
+```
 
-## Learn More
+## What it does
 
-To learn more about Next.js, take a look at the following resources:
+- **Generate a week** — pick days/week (2–6), experience, equipment (full gym /
+  dumbbells / bodyweight / **kettlebell**), and split (Full-body or Upper–Lower).
+  The generator fills lift days with exercises + sets/reps and leaves the rest as
+  rest days.
+- **Kettlebell mode** — picking "Kettlebell" builds a week from KB + bodyweight
+  moves (swings, cleans, snatches, get-ups, presses, carries…). Ballistic moves
+  get their proper schemes (swings ~5×15–20, snatches per side, get-ups low reps,
+  carries in metres) rather than a barbell strength scheme.
+- **Weekly view** — a Mon–Sun grid of day cards (lift session / runs / rest).
+- **Add runs** — type (easy/tempo/intervals/long) + distance + optional note, on
+  any day (a day can hold a lift *and* runs).
+- **Edit the plan** — swap an exercise (same category), change sets/reps,
+  add/remove exercises, and move a session to another day.
+- **Check off** lift sessions and runs as done.
+- **Targets + progress** — set a target number of lifts and total km; progress
+  updates as you check things off (km summed from runs marked done).
+- **Persistence** — everything survives a page reload (browser localStorage).
+- **Regenerate** — replaces the current week (with a warning before it does).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How it's built
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Tech
+Next.js (App Router) + TypeScript · Tailwind CSS v4 · Zustand (+ persist) ·
+date-fns · Vitest for tests. No backend/auth in v1.
 
-## Deploy on Vercel
+### The two pieces worth understanding
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**1. The generator — `src/lib/generator.ts`**
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+A **pure, framework-agnostic** function: `generateProgram(settings, seed)` →
+`Program`. No React, no Next, no browser assumptions. That keeps it easy to
+unit-test and reusable (e.g. a future React Native app). It implements the spec
+rules directly:
+
+- *Placement* — a fixed spread of lift days per `daysPerWeek` (`PLACEMENT`).
+- *Split* — Full-body = every day `full`; Upper–Lower = alternate upper/lower.
+- *Selection* — each day is built from ordered category "slots" (`SLOTS`); it
+  picks one available exercise per slot, filtered by your equipment.
+- *Sets/reps* — vary by experience; the first two lifts of a day are the heavier
+  "main lifts".
+- *Sets/reps by load type* — a movement's optional `loadType`
+  (swing/snatch/getup/carry) overrides the experience-based scheme, so kettlebell
+  ballistics get realistic reps. `computeSetsReps()` is the shared helper.
+- *Robustness* — if a category has no exercise for your equipment (e.g.
+  bodyweight-only), it substitutes the nearest available movement rather than
+  leaving a gap. Proven by tests across **all 120 input combinations**.
+- *`seed`* — same seed ⇒ identical week (great for tests); the app passes a fresh
+  seed on regenerate so you get a slightly different-but-valid week each time.
+
+The exercise library it draws from is bundled seed data in
+`src/lib/exercises.ts` (~40 exercises, every category covered at every equipment
+tier — including a bodyweight option for each).
+
+**2. The storage layer — `src/store/useProgramStore.ts`**
+
+A **Zustand** store holds the single active `Program` and is the only place the
+UI reads/writes state. The `persist` middleware transparently saves it to
+`localStorage` and reloads it on startup — that's the whole persistence
+requirement. It's also a clean **seam**: swapping to a cloud backend later means
+changing this one file, not the UI.
+
+*Next.js gotcha handled here:* `localStorage` doesn't exist on the server, so the
+store is empty during SSR. A `hasHydrated` flag flips true once persist finishes
+loading on the client; `src/app/page.tsx` shows a neutral placeholder until then,
+avoiding a hydration mismatch.
+
+### Layout
+
+```
+src/
+  lib/
+    types.ts        # domain types (Program, Day, LiftSession, Exercise, Run…)
+    exercises.ts    # seeded exercise library + equipment/category selectors
+    generator.ts    # the pure generator (the heart)
+    options.ts      # form option lists + display labels
+  store/
+    useProgramStore.ts   # Zustand store + persist (the storage seam)
+  components/
+    EmptyState.tsx  · GenerateForm.tsx · WeeklyView.tsx · DayCard.tsx
+    TargetsWidget.tsx · RunForm.tsx · Modal.tsx
+  app/
+    page.tsx        # hydration gate → EmptyState or WeeklyView
+    layout.tsx · globals.css
+```
+
+Tests live next to their subjects (`*.test.ts`).
+
+## Not in v1 (by design)
+
+Accounts, cloud sync, multi-week progression, per-day split control, real
+workout logging, program history, auto-generated runs, month view, PWA. The data
+shapes leave room to add these later (e.g. a future `weekInBlock` field).

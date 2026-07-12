@@ -1,0 +1,146 @@
+// ---------------------------------------------------------------------------
+// Store reducer tests.
+//
+// These exercise the store's actions at runtime (no React needed). Because the
+// store uses `persist`, which touches localStorage, we install a tiny in-memory
+// localStorage polyfill BEFORE importing the store.
+// ---------------------------------------------------------------------------
+
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+// --- Minimal in-memory localStorage so `persist` works under Node ---
+class MemStorage {
+  private map = new Map<string, string>();
+  getItem(k: string) {
+    return this.map.has(k) ? this.map.get(k)! : null;
+  }
+  setItem(k: string, v: string) {
+    this.map.set(k, v);
+  }
+  removeItem(k: string) {
+    this.map.delete(k);
+  }
+  clear() {
+    this.map.clear();
+  }
+}
+
+beforeAll(() => {
+  // @ts-expect-error — assigning a stub onto the global for the test env.
+  globalThis.localStorage = new MemStorage();
+});
+
+// Import AFTER the polyfill is in place.
+const { useProgramStore } = await import("./useProgramStore");
+import type { ProgramSettings, Weekday } from "@/lib/types";
+
+const SETTINGS: ProgramSettings = {
+  daysPerWeek: 3,
+  experience: "intermediate",
+  equipment: "full-gym",
+  splitStyle: "full-body",
+};
+
+/** Convenience: current program, asserting it exists. */
+function prog() {
+  const p = useProgramStore.getState().program;
+  if (!p) throw new Error("expected a program");
+  return p;
+}
+
+/** First weekday that has a lift session. */
+function firstLiftDay(): Weekday {
+  return prog().days.find((d) => d.liftSession)!.weekday;
+}
+
+describe("store", () => {
+  beforeEach(() => {
+    // Fresh program before each test.
+    useProgramStore.getState().generate(SETTINGS);
+  });
+
+  it("generate creates a program with the right lift-day count", () => {
+    expect(prog().days.filter((d) => d.liftSession)).toHaveLength(3);
+  });
+
+  it("toggleLiftDone flips a session's done flag", () => {
+    const wd = firstLiftDay();
+    useProgramStore.getState().toggleLiftDone(wd);
+    expect(prog().days.find((d) => d.weekday === wd)!.liftSession!.done).toBe(true);
+    useProgramStore.getState().toggleLiftDone(wd);
+    expect(prog().days.find((d) => d.weekday === wd)!.liftSession!.done).toBe(false);
+  });
+
+  it("addRun / toggleRunDone / removeRun work", () => {
+    const s = useProgramStore.getState();
+    s.addRun("sun", { type: "long", distanceKm: 12, note: "  weekend  " });
+    let sunday = prog().days.find((d) => d.weekday === "sun")!;
+    expect(sunday.runs).toHaveLength(1);
+    expect(sunday.runs[0].note).toBe("weekend"); // trimmed
+
+    const runId = sunday.runs[0].id;
+    s.toggleRunDone("sun", runId);
+    expect(prog().days.find((d) => d.weekday === "sun")!.runs[0].done).toBe(true);
+
+    s.removeRun("sun", runId);
+    sunday = prog().days.find((d) => d.weekday === "sun")!;
+    expect(sunday.runs).toHaveLength(0);
+  });
+
+  it("setTargets updates targets, progress can exceed target", () => {
+    const s = useProgramStore.getState();
+    s.setTargets({ liftsTarget: 1, kmTarget: 5 });
+    expect(prog().weeklyTargets).toEqual({ liftsTarget: 1, kmTarget: 5 });
+
+    // Mark two lifts done → progress (2) exceeds target (1); nothing caps it.
+    const liftDays = prog().days.filter((d) => d.liftSession).map((d) => d.weekday);
+    s.toggleLiftDone(liftDays[0]);
+    s.toggleLiftDone(liftDays[1]);
+    const done = prog().days.filter((d) => d.liftSession?.done).length;
+    expect(done).toBe(2);
+  });
+
+  it("editing: swap keeps sets/reps, update changes them, remove/add adjust count", () => {
+    const s = useProgramStore.getState();
+    const wd = firstLiftDay();
+    const before = prog().days.find((d) => d.weekday === wd)!.liftSession!;
+    const originalCount = before.exercises.length;
+    const originalSets = before.exercises[0].sets;
+
+    // Swap the first exercise to a different squat variant (full-gym has several).
+    s.swapExercise(wd, 0, "goblet-squat");
+    let session = prog().days.find((d) => d.weekday === wd)!.liftSession!;
+    expect(session.exercises[0].exerciseId).toBe("goblet-squat");
+    expect(session.exercises[0].sets).toBe(originalSets); // sets/reps preserved
+
+    // Update sets/reps.
+    s.updateExercise(wd, 0, { sets: 5, reps: "3–5" });
+    session = prog().days.find((d) => d.weekday === wd)!.liftSession!;
+    expect(session.exercises[0].sets).toBe(5);
+    expect(session.exercises[0].reps).toBe("3–5");
+
+    // Remove then add.
+    s.removeExercise(wd, 0);
+    expect(prog().days.find((d) => d.weekday === wd)!.liftSession!.exercises).toHaveLength(
+      originalCount - 1,
+    );
+    s.addExercise(wd, "plank");
+    session = prog().days.find((d) => d.weekday === wd)!.liftSession!;
+    expect(session.exercises).toHaveLength(originalCount);
+    expect(session.exercises.at(-1)!.exerciseId).toBe("plank");
+  });
+
+  it("moveSession moves a session to a rest day", () => {
+    const s = useProgramStore.getState();
+    // 3-day full-body places lifts Mon/Wed/Fri; Tue is rest.
+    expect(prog().days.find((d) => d.weekday === "tue")!.liftSession).toBeUndefined();
+    s.moveSession("mon", "tue");
+    expect(prog().days.find((d) => d.weekday === "mon")!.liftSession).toBeUndefined();
+    expect(prog().days.find((d) => d.weekday === "tue")!.liftSession).toBeDefined();
+  });
+
+  it("clear resets to the empty state", () => {
+    useProgramStore.getState().clear();
+    expect(useProgramStore.getState().program).toBeNull();
+  });
+});
