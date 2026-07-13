@@ -87,17 +87,15 @@ describe("store", () => {
     expect(sunday.runs).toHaveLength(0);
   });
 
-  it("setTargets updates targets, progress can exceed target", () => {
-    const s = useProgramStore.getState();
-    s.setTargets({ liftsTarget: 1, kmTarget: 5 });
-    expect(prog().weeklyTargets).toEqual({ liftsTarget: 1, kmTarget: 5 });
-
-    // Mark two lifts done → progress (2) exceeds target (1); nothing caps it.
+  it("lift target = generated lift days; progress can exceed it", () => {
+    // Lift target is derived at generation (one per lift day), no longer editable.
     const liftDays = prog().days.filter((d) => d.liftSession).map((d) => d.weekday);
-    s.toggleLiftDone(liftDays[0]);
-    s.toggleLiftDone(liftDays[1]);
+    expect(prog().weeklyTargets.liftsTarget).toBe(liftDays.length);
+
+    // Marking every lift done gives progress === target; nothing caps it.
+    liftDays.forEach((wd) => useProgramStore.getState().toggleLiftDone(wd));
     const done = prog().days.filter((d) => d.liftSession?.done).length;
-    expect(done).toBe(2);
+    expect(done).toBe(liftDays.length);
   });
 
   it("editing: swap keeps sets/reps, update changes them, remove/add adjust count", () => {

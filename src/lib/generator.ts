@@ -286,10 +286,10 @@ export function generateProgram(
     createdAt: new Date().toISOString(),
     settings,
     days,
-    // Sensible starting targets: match the lift days, plus a modest 20 km.
+    // Lift target = one per generated lift day. The running target isn't stored
+    // here — it's derived from the runs the user adds (see TargetsWidget).
     weeklyTargets: {
       liftsTarget: settings.daysPerWeek,
-      kmTarget: 20,
     },
   };
 }

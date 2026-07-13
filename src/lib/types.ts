@@ -160,7 +160,9 @@ export interface Day {
 
 export interface WeeklyTargets {
   liftsTarget: number;
-  kmTarget: number;
+  // Note: there is no stored km target. The running target is *derived* from
+  // the runs the user has added to the week (sum of their distances), so the
+  // goal always matches whatever they've actually planned. See TargetsWidget.
 }
 
 /** The single active program. Everything the app persists lives in here. */

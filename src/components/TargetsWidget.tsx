@@ -3,32 +3,41 @@
 // ---------------------------------------------------------------------------
 // Weekly targets + progress.
 //
-// Progress rules (from the spec):
-//  - lifts done  = number of lift sessions marked `done`.
-//  - km done     = sum of `distanceKm` for runs marked `done`.
+// Progress rules:
+//  - lifts done   = number of lift sessions marked `done`.
+//  - lifts target = number of lift days generated (program.weeklyTargets).
+//  - km done      = sum of `distanceKm` for runs marked `done`.
+//  - km target    = sum of `distanceKm` for ALL runs added this week.
+//    i.e. the running goal is *derived* from what the user has planned — add a
+//    run and the target grows; tick it off and the "done" side fills in. This
+//    means the km bar reads "completed running / planned running".
 //  - Progress can EXCEED the target — we show the real number and just cap the
 //    visual bar at 100%.
 //
-// Targets are editable inline (two number inputs) and persist via the store.
+// Targets are read-only here (not user-editable); they always reflect the
+// current program.
 // ---------------------------------------------------------------------------
 
-import { useProgramStore } from "@/store/useProgramStore";
 import type { Program } from "@/lib/types";
 
 export function TargetsWidget({ program }: { program: Program }) {
-  const setTargets = useProgramStore((s) => s.setTargets);
-
   // --- Compute progress from the program ---
   const liftsDone = program.days.filter(
     (d) => d.liftSession?.done,
   ).length;
 
-  const kmDone = program.days
-    .flatMap((d) => d.runs)
+  // All runs added this week, regardless of done state.
+  const allRuns = program.days.flatMap((d) => d.runs);
+
+  // Completed km = runs the user has ticked off.
+  const kmDone = allRuns
     .filter((r) => r.done)
     .reduce((sum, r) => sum + r.distanceKm, 0);
 
-  const { liftsTarget, kmTarget } = program.weeklyTargets;
+  // Planned km = every run added → this is the derived running target.
+  const kmTarget = allRuns.reduce((sum, r) => sum + r.distanceKm, 0);
+
+  const { liftsTarget } = program.weeklyTargets;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -39,15 +48,13 @@ export function TargetsWidget({ program }: { program: Program }) {
         done={liftsDone}
         target={liftsTarget}
         unit=""
-        onTargetChange={(v) => setTargets({ liftsTarget: v })}
       />
       <ProgressCard
         label="Distance"
         color="emerald"
         done={round1(kmDone)}
-        target={kmTarget}
+        target={round1(kmTarget)}
         unit="km"
-        onTargetChange={(v) => setTargets({ kmTarget: v })}
       />
     </div>
   );
@@ -76,14 +83,12 @@ function ProgressCard({
   done,
   target,
   unit,
-  onTargetChange,
 }: {
   label: string;
   color: keyof typeof COLORS;
   done: number;
   target: number;
   unit: string;
-  onTargetChange: (value: number) => void;
 }) {
   // Percentage for the bar, capped at 100% (target of 0 => empty bar).
   const pct = target > 0 ? Math.min(100, (done / target) * 100) : 0;
@@ -118,16 +123,7 @@ function ProgressCard({
             {unit && ` ${unit}`}
           </strong>{" "}
           <span className="text-neutral-400">/</span>{" "}
-          {/* Inline-editable target */}
-          <input
-            type="number"
-            min={0}
-            step={unit === "km" ? 0.5 : 1}
-            value={target}
-            onChange={(e) => onTargetChange(Number(e.target.value) || 0)}
-            className="w-16 rounded border border-neutral-300 bg-transparent px-1 py-0.5 text-right dark:border-neutral-700"
-            aria-label={`${label} target`}
-          />
+          <span>{target}</span>
           {unit && <span className="ml-1 text-neutral-500">{unit}</span>}
         </span>
       </div>

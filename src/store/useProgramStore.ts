@@ -28,7 +28,6 @@ import type {
   Run,
   RunType,
   Weekday,
-  WeeklyTargets,
 } from "@/lib/types";
 import { getExerciseById } from "@/lib/exercises";
 
@@ -68,9 +67,6 @@ interface ProgramState {
   // -- Program lifecycle --
   generate: (settings: ProgramSettings) => void;
   clear: () => void;
-
-  // -- Targets --
-  setTargets: (targets: Partial<WeeklyTargets>) => void;
 
   // -- Check-off --
   toggleLiftDone: (weekday: Weekday) => void;
@@ -119,17 +115,6 @@ export const useProgramStore = create<ProgramState>()(
       },
 
       clear: () => set({ program: null }),
-
-      setTargets: (targets) =>
-        set((state) => {
-          if (!state.program) return state;
-          return {
-            program: {
-              ...state.program,
-              weeklyTargets: { ...state.program.weeklyTargets, ...targets },
-            },
-          };
-        }),
 
       toggleLiftDone: (weekday) =>
         set((state) => {
