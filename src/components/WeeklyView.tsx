@@ -34,7 +34,7 @@ export function WeeklyView({ program }: { program: Program }) {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
       {/* Header */}
-      <header className="mb-6 flex flex-nowrap items-center justify-between gap-4">
+      <header className="mb-6 flex flex-nowrap items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">My training week</h1>
           <p className="mt-1 text-xs text-neutral-400 max-w-3xs">{summary}</p>
