@@ -36,7 +36,7 @@ import { WEEKDAYS } from "./types";
 // --- Rule 1: lift-day placement --------------------------------------------
 // Fixed spread so lift days aren't bunched together. Keyed by daysPerWeek.
 const PLACEMENT: Record<number, Weekday[]> = {
-  2: ["mon", "thu"],
+  2: ["tue", "thu"],
   3: ["mon", "wed", "fri"],
   4: ["mon", "tue", "thu", "fri"],
   5: ["mon", "tue", "wed", "fri", "sat"],
