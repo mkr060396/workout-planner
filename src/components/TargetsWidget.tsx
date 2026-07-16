@@ -96,7 +96,7 @@ function ProgressCard({
   const c = COLORS[color];
 
   return (
-    <div className="rounded-xl border border-slate-700 bg-slate-900 p-4">
+    <div className="rounded-xl border border-slate-700 bg-slate-800 p-4">
       <div className="mb-2 flex items-baseline justify-between">
         <span className="flex items-center gap-1.5 text-sm font-medium text-neutral-300">
           {label}
@@ -127,7 +127,7 @@ function ProgressCard({
           {unit && <span className="ml-1 text-neutral-400">{unit}</span>}
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+      <div className="h-2 overflow-hidden rounded-full bg-slate-700">
         <div
           className={
             "h-full rounded-full transition-all " +

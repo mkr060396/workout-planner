@@ -82,7 +82,7 @@ export function RunForm({ weekday, existing, onDone }: RunFormProps) {
           value={distance}
           onChange={(e) => setDistance(e.target.value)}
           placeholder="e.g. 5"
-          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2"
+          className="w-full rounded-lg border border-slate-700 bg-slate-700 px-3 py-2"
           autoFocus
         />
       </div>

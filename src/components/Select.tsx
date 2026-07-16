@@ -143,11 +143,11 @@ export function Select({
         className={
           "flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition " +
           (triggerClassName ??
-            "border-slate-700 bg-slate-800 hover:border-slate-600")
+            "border-slate-700 bg-slate-700 hover:border-slate-600")
         }
       >
         <span className="truncate">{triggerLabel}</span>
-        <span className="shrink-0 text-xs opacity-60">▾</span>
+        <span className="shrink-0 text-xs">▾</span>
       </button>
 
       {open && (
@@ -155,7 +155,7 @@ export function Select({
           ref={listRef}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute z-50 max-h-64 w-full min-w-max overflow-y-auto rounded-lg border border-slate-700 bg-slate-800 py-1 shadow-lg"
+          className="absolute mt-1 z-50 max-h-64 w-full min-w-max overflow-y-auto rounded-lg border border-slate-700 bg-slate-700 py-1 shadow-lg"
         >
           {options.map((opt, idx) => {
             const showGroupHeader =

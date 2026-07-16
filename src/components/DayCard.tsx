@@ -40,7 +40,7 @@ export function DayCard({ day, equipment }: DayCardProps) {
   const isRest = !hasLift && !hasRuns;
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-sm">
+    <div className="flex flex-col justify-between rounded-2xl border border-slate-700 bg-slate-800 p-4 shadow-sm">
     <div className="mb-3">
       {/* Header: weekday + focus badge */}
       <div className="mb-3 flex items-center justify-between">
@@ -144,7 +144,7 @@ function LiftSectionView({
         </label>
         <button
           onClick={onToggleEditing}
-          className="rounded-md px-2 py-0.5 text-xs font-medium text-pink-600 hover:bg-pink-950/40"
+          className="rounded-md px-2 py-0.5 text-xs font-medium text-pink-500 hover:bg-pink-950/40"
         >
           {editing ? "Done editing" : "Edit"}
         </button>
@@ -261,7 +261,7 @@ function ExerciseEditRow({
                 sets: Math.max(1, Number(e.target.value) || 1),
               })
             }
-            className="w-14 rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5"
+            className="w-14 rounded border border-slate-700 bg-slate-700 px-1.5 py-0.5"
           />
         </label>
         <label className="flex items-center gap-1">
@@ -270,7 +270,7 @@ function ExerciseEditRow({
             type="text"
             value={reps}
             onChange={(e) => updateExercise(weekday, index, { reps: e.target.value })}
-            className="w-20 rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5"
+            className="w-20 rounded border border-slate-700 bg-slate-700 px-1.5 py-0.5"
           />
         </label>
       </div>
@@ -357,7 +357,7 @@ function RunRow({
   const removeRun = useProgramStore((s) => s.removeRun);
 
   return (
-    <li className="flex items-center gap-2 rounded-lg bg-emerald-950/30 px-2.5 py-1.5 text-sm">
+    <li className="flex items-center gap-2 rounded-lg bg-emerald-800/30 px-2.5 py-1.5 text-sm">
       <input
         type="checkbox"
         checked={run.done}
