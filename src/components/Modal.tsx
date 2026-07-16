@@ -49,7 +49,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
     >
       <div
         // Panel: stop click bubbling so clicks inside don't close it.
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-xl"
+        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-800 p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

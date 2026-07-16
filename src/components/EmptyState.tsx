@@ -14,7 +14,7 @@ export function EmptyState() {
         <p className="mt-2 text-neutral-300">
         Skip the planning! Answer four questions and get a ready-to-follow week of lifts and runs</p>
       </div>
-      <div className="rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-sm">
+      <div className="rounded-2xl border border-slate-700 bg-slate-800 p-6 shadow-sm">
         <GenerateForm />
       </div>
     </main>
