@@ -44,6 +44,21 @@ dev server returns 200 and renders the hydration placeholder + empty state.
 - Install: deploy (HTTPS) → iPhone Safari "Add to Home Screen" / Android Chrome
   "Install". Offline-launch service worker NOT added yet (optional later).
 
+## Extension: Active workout (guided run-through) ✅
+
+Branch `feature/active-workout`. Do-the-workout mode, full-screen.
+
+- [x] `setsDone?: number` on `ExerciseInstance` (per-set progress; optional so
+      old persisted programs still load; persisted → workouts resume on reload)
+- [x] Store actions: `completeSet` / `undoSet` / `resetSessionProgress`
+      (auto-mark `liftSession.done` when every set is logged) + non-persisted UI
+      state `activeWorkout` / `startWorkout` / `endWorkout`
+- [x] `src/components/ActiveWorkout.tsx` — full-screen overlay: step through
+      exercises one at a time, tap "Done set", auto-advance, completion screen
+- [x] "Start / Resume / Review workout" button on lift days in `DayCard`
+- [x] Store tests for the new actions (all green)
+- No rest timer yet (deliberately parked — see below).
+
 ## Nice-to-haves parked for later (from the brief)
 
 Design already leaves room for these:
@@ -54,6 +69,8 @@ Design already leaves room for these:
 - [ ] Real logging (actual weights/reps/distance, not just check-off).
 - [ ] History of past programs.
 - [ ] Auto-generated runs toward a mileage goal.
+- [ ] Rest timer between sets in the active-workout view (countdown after
+      "Done set"). Deferred from the guided run-through v1.
 - [ ] Accounts + cloud sync (swap the storage engine in `useProgramStore.ts`).
 - [ ] PWA install / month calendar view.
 

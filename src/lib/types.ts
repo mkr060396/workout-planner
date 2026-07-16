@@ -125,7 +125,14 @@ export interface ExerciseInstance {
   sets: number;
   /** Reps can be a range like "8–10", so we store it as a string. */
   reps: string;
-  done?: boolean; // optional; session-level `done` is enough for v1
+  done?: boolean; // optional; session-level `done` is enough for the week view
+  /**
+   * How many of `sets` are completed during a guided workout (0..sets).
+   * Absent/undefined means "none done yet" — the active-workout view treats
+   * `undefined` as 0, so older persisted programs (saved before this feature)
+   * still load fine. Persisted, so a half-finished workout can be resumed.
+   */
+  setsDone?: number;
 }
 
 export interface LiftSession {
