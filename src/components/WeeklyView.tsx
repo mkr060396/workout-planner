@@ -17,6 +17,7 @@ import { DayCard } from "./DayCard";
 import { TargetsWidget } from "./TargetsWidget";
 import { Modal } from "./Modal";
 import { GenerateForm } from "./GenerateForm";
+import { ActiveWorkout } from "./ActiveWorkout";
 
 export function WeeklyView({ program }: { program: Program }) {
   const [regenOpen, setRegenOpen] = useState(false);
@@ -70,6 +71,10 @@ export function WeeklyView({ program }: { program: Program }) {
       >
         <GenerateForm isRegenerate onDone={() => setRegenOpen(false)} />
       </Modal>
+
+      {/* Full-screen guided workout. Renders itself only when a day is active
+          (driven by the store), so it's safe to mount here unconditionally. */}
+      <ActiveWorkout />
     </main>
   );
 }

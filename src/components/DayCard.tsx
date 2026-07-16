@@ -124,8 +124,27 @@ function LiftSectionView({
   onToggleEditing: () => void;
 }) {
   const toggleLiftDone = useProgramStore((s) => s.toggleLiftDone);
+  const startWorkout = useProgramStore((s) => s.startWorkout);
+  const resetSessionProgress = useProgramStore((s) => s.resetSessionProgress);
   const session = day.liftSession!;
   const emptied = session.exercises.length === 0;
+
+  // Has the user logged any sets in a guided workout for this session?
+  const hasProgress = session.exercises.some((ex) => (ex.setsDone ?? 0) > 0);
+  // Label the start button by state: fresh / mid-workout / already finished.
+  const startLabel = session.done
+    ? "↻ Restart workout"
+    : hasProgress
+      ? "▶ Resume workout"
+      : "▶ Start workout";
+
+  // Open the guided workout. A finished session has nothing left to log, so
+  // "Restart" first wipes its progress — that way we reopen at set 1 instead of
+  // landing straight on the "complete" screen (which had nothing to review).
+  function handleStart() {
+    if (session.done) resetSessionProgress(day.weekday);
+    startWorkout(day.weekday);
+  }
 
   return (
     <div>
@@ -149,6 +168,16 @@ function LiftSectionView({
           {editing ? "Done editing" : "Edit"}
         </button>
       </div>
+
+      {/* Start / resume the full-screen guided workout (not while editing). */}
+      {!editing && !emptied && (
+        <button
+          onClick={handleStart}
+          className="mb-3 w-full rounded-xl bg-pink-600 py-2 text-sm font-semibold text-white hover:bg-pink-500"
+        >
+          {startLabel}
+        </button>
+      )}
 
       {/* If the user removed every exercise, treat as an empty session. */}
       {emptied ? (

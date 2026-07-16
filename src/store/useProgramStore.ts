@@ -45,6 +45,33 @@ function updateDay(
   };
 }
 
+/**
+ * Update one exercise in a day's lift session, then recompute the session's
+ * `done` flag from its exercises. A session counts as done once EVERY exercise
+ * has all of its sets logged — so finishing the last set of the guided workout
+ * automatically ticks the same "Lift done" state the week view already uses.
+ */
+function updateSessionExercise(
+  program: Program,
+  weekday: Weekday,
+  index: number,
+  fn: (ex: ExerciseInstance) => ExerciseInstance,
+): Program {
+  return updateDay(program, weekday, (day) => {
+    if (!day.liftSession) return day;
+    const exercises = day.liftSession.exercises.map((ex, i) =>
+      i === index ? fn(ex) : ex,
+    );
+    const allDone =
+      exercises.length > 0 &&
+      exercises.every((ex) => (ex.setsDone ?? 0) >= ex.sets);
+    return {
+      ...day,
+      liftSession: { ...day.liftSession, exercises, done: allDone },
+    };
+  });
+}
+
 /** Generate a client-side unique id (used for runs). */
 function uid(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -64,6 +91,15 @@ interface ProgramState {
   hasHydrated: boolean;
   setHasHydrated: (value: boolean) => void;
 
+  /**
+   * UI-only: which day's guided workout is open full-screen, or null.
+   * This is transient navigation state, NOT part of the saved program, so it
+   * is deliberately excluded from `partialize` (it resets on reload).
+   */
+  activeWorkout: Weekday | null;
+  startWorkout: (weekday: Weekday) => void;
+  endWorkout: () => void;
+
   // -- Program lifecycle --
   generate: (settings: ProgramSettings) => void;
   clear: () => void;
@@ -71,6 +107,14 @@ interface ProgramState {
   // -- Check-off --
   toggleLiftDone: (weekday: Weekday) => void;
   toggleRunDone: (weekday: Weekday, runId: string) => void;
+
+  // -- Guided workout (per-set progress) --
+  /** Mark one more set of an exercise complete (caps at its `sets`). */
+  completeSet: (weekday: Weekday, index: number) => void;
+  /** Undo the last completed set of an exercise (floors at 0). */
+  undoSet: (weekday: Weekday, index: number) => void;
+  /** Clear all set-progress for a session's exercises (restart the workout). */
+  resetSessionProgress: (weekday: Weekday) => void;
 
   // -- Runs --
   addRun: (
@@ -106,6 +150,10 @@ export const useProgramStore = create<ProgramState>()(
       program: null,
       hasHydrated: false,
       setHasHydrated: (value) => set({ hasHydrated: value }),
+
+      activeWorkout: null,
+      startWorkout: (weekday) => set({ activeWorkout: weekday }),
+      endWorkout: () => set({ activeWorkout: null }),
 
       generate: (settings) => {
         // Fresh seed each time so regenerating with the same inputs yields a
@@ -144,6 +192,59 @@ export const useProgramStore = create<ProgramState>()(
                 r.id === runId ? { ...r, done: !r.done } : r,
               ),
             })),
+          };
+        }),
+
+      completeSet: (weekday, index) =>
+        set((state) => {
+          if (!state.program) return state;
+          return {
+            program: updateSessionExercise(
+              state.program,
+              weekday,
+              index,
+              (ex) => {
+                // +1 set, capped at the exercise's target. `done` mirrors
+                // "all sets logged" so it stays in sync with the week view.
+                const setsDone = Math.min((ex.setsDone ?? 0) + 1, ex.sets);
+                return { ...ex, setsDone, done: setsDone >= ex.sets };
+              },
+            ),
+          };
+        }),
+
+      undoSet: (weekday, index) =>
+        set((state) => {
+          if (!state.program) return state;
+          return {
+            program: updateSessionExercise(
+              state.program,
+              weekday,
+              index,
+              (ex) => {
+                const setsDone = Math.max((ex.setsDone ?? 0) - 1, 0);
+                return { ...ex, setsDone, done: setsDone >= ex.sets };
+              },
+            ),
+          };
+        }),
+
+      resetSessionProgress: (weekday) =>
+        set((state) => {
+          if (!state.program) return state;
+          return {
+            program: updateDay(state.program, weekday, (day) => {
+              if (!day.liftSession) return day;
+              const exercises = day.liftSession.exercises.map((ex) => ({
+                ...ex,
+                setsDone: 0,
+                done: false,
+              }));
+              return {
+                ...day,
+                liftSession: { ...day.liftSession, exercises, done: false },
+              };
+            }),
           };
         }),
 
