@@ -37,7 +37,7 @@ export function WeeklyView({ program }: { program: Program }) {
       <header className="mb-6 flex flex-nowrap items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">My training week</h1>
-          <p className="mt-1 text-xs text-neutral-400 max-w-3xs">{summary}</p>
+          <p className="mt-1 text-xs text-neutral-400 max-w-55">{summary}</p>
         </div>
         <button
           onClick={() => setRegenOpen(true)}
