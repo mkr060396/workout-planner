@@ -45,8 +45,9 @@ export function DayCard({ day, equipment }: DayCardProps) {
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-slate-700 bg-slate-800 p-4 shadow-sm">
     <div className="mb-3">
-      {/* Header: weekday + focus badge (left), Edit toggle (right) */}
-      <div className="mb-3 flex items-center justify-between gap-2">
+      {/* Header: weekday + focus badge (left), Edit toggle (right).
+          The bottom border separates the header from the card body. */}
+      <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-700 pb-3">
         <div className="flex items-center gap-2">
           <h3 className="font-semibold">{WEEKDAY_LABELS[day.weekday]}</h3>
           {hasLift && (
@@ -71,7 +72,15 @@ export function DayCard({ day, equipment }: DayCardProps) {
 
       {/* --- Runs --- */}
       {hasRuns && (
-        <ul className="mt-3 space-y-2">
+        <ul
+          className={
+            "mt-3 space-y-2 " +
+            // Divider above runs, but only when a lift session sits above them —
+            // otherwise it would double up with the header divider on a
+            // run-only day.
+            (hasLift ? "border-t border-slate-700 pt-3" : "")
+          }
+        >
           {day.runs.map((run) => (
             <RunRow
               key={run.id}
