@@ -45,35 +45,16 @@ export function DayCard({ day, equipment }: DayCardProps) {
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-slate-700 bg-slate-800 p-4 shadow-sm">
     <div className="mb-3">
-      {/* Header: weekday (+ done ✓) + focus badge */}
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="flex items-center gap-1.5 font-semibold">
-          {WEEKDAY_LABELS[day.weekday]}
-          {/* A completed lift session shows a checkmark by the weekday, so the
-              week grid tells you at a glance which workouts are finished. */}
-          {hasLift && day.liftSession!.done && (
-            <span className="text-pink-400" aria-label="Workout complete" title="Workout complete">
-              ✓
+      {/* Header: weekday + focus badge (left), Edit toggle (right) */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="font-semibold">{WEEKDAY_LABELS[day.weekday]}</h3>
+          {hasLift && (
+            <span className="rounded-full bg-pink-900 px-2 py-0.5 text-xs font-medium text-pink-300">
+              {FOCUS_LABELS[day.liftSession!.focus]}
             </span>
           )}
-        </h3>
-        {hasLift && (
-          <span className="rounded-full bg-pink-900 px-2 py-0.5 text-xs font-medium text-pink-300">
-            {FOCUS_LABELS[day.liftSession!.focus]}
-          </span>
-        )}
-      </div>
-
-      {/* Actions row: Add run (always available — runs go on any day) and, for
-          lift days, the Edit toggle on the right. Sits under the header; the
-          Start-workout button is the primary action at the bottom of the card. */}
-      <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-700 pb-3">
-        <button
-          onClick={() => setRunModal("new")}
-          className="rounded-lg border border-dashed border-emerald-400 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-950/40"
-        >
-          + Add run
-        </button>
+        </div>
         {hasLift && (
           <button
             onClick={() => setEditing((v) => !v)}
@@ -83,7 +64,6 @@ export function DayCard({ day, equipment }: DayCardProps) {
           </button>
         )}
       </div>
-
       {/* --- Lift session --- */}
       {hasLift && (
         <LiftSectionView day={day} equipment={equipment} editing={editing} />
@@ -109,10 +89,14 @@ export function DayCard({ day, equipment }: DayCardProps) {
       )}
       </div>
 
-      {/* Primary action at the bottom of the card: start/resume/restart the
-          full-screen guided workout. */}
+      {/* Bottom of the card: the primary guided-workout action, then Add run. */}
       {canStart && <StartWorkoutButton day={day} />}
-      
+      <button
+        onClick={() => setRunModal("new")}
+        className="mt-3 w-full rounded-xl border border-dashed border-emerald-400 py-2 text-sm font-semibold text-emerald-300 hover:bg-emerald-950/40"
+      >
+        + Add run
+      </button>
 
       {/* Run add/edit modal */}
       <Modal
@@ -239,7 +223,7 @@ function StartWorkoutButton({ day }: { day: Day }) {
   return (
     <button
       onClick={handleStart}
-      className="w-full rounded-xl bg-pink-600 py-2 text-sm font-semibold text-white hover:bg-pink-500"
+      className="w-full rounded-xl bg-pink-600 py-2 text-sm font-semibold text-white hover:bg-pink-500 mt-3"
     >
       {startLabel}
     </button>
@@ -455,7 +439,7 @@ function RunRow({
         aria-label="Edit run"
         className="rounded px-1 text-xs text-emerald-300 hover:underline"
       >
-        edit
+        Edit
       </button>
       <button
         onClick={() => removeRun(weekday, run.id)}
