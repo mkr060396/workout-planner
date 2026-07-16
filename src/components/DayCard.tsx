@@ -40,13 +40,13 @@ export function DayCard({ day, equipment }: DayCardProps) {
   const isRest = !hasLift && !hasRuns;
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+    <div className="flex flex-col justify-between rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-sm">
     <div className="mb-3">
       {/* Header: weekday + focus badge */}
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-semibold">{WEEKDAY_LABELS[day.weekday]}</h3>
         {hasLift && (
-          <span className="rounded-full bg-pink-100 px-2 py-0.5 text-xs font-medium text-pink-700 dark:bg-pink-950 dark:text-pink-300">
+          <span className="rounded-full bg-pink-900 px-2 py-0.5 text-xs font-medium text-pink-300">
             {FOCUS_LABELS[day.liftSession!.focus]}
           </span>
         )}
@@ -78,14 +78,14 @@ export function DayCard({ day, equipment }: DayCardProps) {
 
       {/* --- Rest state --- */}
       {isRest && (
-        <p className="py-6 text-center text-sm text-neutral-400">Rest day</p>
+        <p className="py-6 text-center text-sm text-neutral-300">Rest day</p>
       )}
       </div>
 
       {/* Add-run button (always available — runs can go on any day) */}
       <button
         onClick={() => setRunModal("new")}
-        className="mt-3 self-start rounded-lg border border-dashed border-emerald-400 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+        className="mt-3 self-start rounded-lg border border-dashed border-emerald-400 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-950/40"
       >
         + Add run
       </button>
@@ -144,7 +144,7 @@ function LiftSectionView({
         </label>
         <button
           onClick={onToggleEditing}
-          className="rounded-md px-2 py-0.5 text-xs font-medium text-pink-500 hover:bg-pink-50 dark:hover:bg-pink-950/40"
+          className="rounded-md px-2 py-0.5 text-xs font-medium text-pink-600 hover:bg-pink-950/40"
         >
           {editing ? "Done editing" : "Edit"}
         </button>
@@ -175,7 +175,7 @@ function LiftSectionView({
                 className="flex items-baseline justify-between text-sm"
               >
                 <span>{ex.name}</span>
-                <span className="whitespace-nowrap text-neutral-500">
+                <span className="whitespace-nowrap text-neutral-400">
                   {ex.sets} × {ex.reps}
                 </span>
               </li>
@@ -186,7 +186,7 @@ function LiftSectionView({
 
       {/* Edit-only controls: add exercise + move session */}
       {editing && (
-        <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+        <div className="mt-3 space-y-2 border-t border-neutral-800 pt-3">
           <AddExerciseControl weekday={day.weekday} equipment={equipment} />
           <MoveSessionControl weekday={day.weekday} />
         </div>
@@ -231,7 +231,7 @@ function ExerciseEditRow({
   );
 
   return (
-    <li className="rounded-lg bg-neutral-50 p-2 dark:bg-neutral-800/50">
+    <li className="rounded-lg bg-slate-800/50 p-2">
       <div className="flex items-center gap-2">
         {/* Swap: pick another exercise in the same category */}
         <Select
@@ -244,14 +244,14 @@ function ExerciseEditRow({
         <button
           onClick={() => removeExercise(weekday, index)}
           aria-label="Remove exercise"
-          className="rounded px-1.5 py-1 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+          className="rounded px-1.5 py-1 text-sm text-red-500 hover:bg-red-950/40"
         >
           ✕
         </button>
       </div>
       <div className="mt-1.5 flex items-center gap-2 text-sm">
         <label className="flex items-center gap-1">
-          <span className="text-neutral-500">Sets</span>
+          <span className="text-neutral-300">Sets</span>
           <input
             type="number"
             min={1}
@@ -261,16 +261,16 @@ function ExerciseEditRow({
                 sets: Math.max(1, Number(e.target.value) || 1),
               })
             }
-            className="w-14 rounded border border-neutral-300 bg-transparent px-1.5 py-0.5 dark:border-neutral-700"
+            className="w-14 rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5"
           />
         </label>
         <label className="flex items-center gap-1">
-          <span className="text-neutral-500">Reps</span>
+          <span className="text-neutral-300">Reps</span>
           <input
             type="text"
             value={reps}
             onChange={(e) => updateExercise(weekday, index, { reps: e.target.value })}
-            className="w-20 rounded border border-neutral-300 bg-transparent px-1.5 py-0.5 dark:border-neutral-700"
+            className="w-20 rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5"
           />
         </label>
       </div>
@@ -314,7 +314,7 @@ function AddExerciseControl({
       options={options}
       placeholder="+ Add exercise…"
       ariaLabel="Add exercise"
-      triggerClassName="border-dashed border-pink-400 text-pink-700 dark:text-pink-300"
+      triggerClassName="border-dashed border-pink-400 text-pink-300"
     />
   );
 }
@@ -357,7 +357,7 @@ function RunRow({
   const removeRun = useProgramStore((s) => s.removeRun);
 
   return (
-    <li className="flex items-center gap-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-sm dark:bg-emerald-950/30">
+    <li className="flex items-center gap-2 rounded-lg bg-emerald-950/30 px-2.5 py-1.5 text-sm">
       <input
         type="checkbox"
         checked={run.done}
@@ -377,14 +377,14 @@ function RunRow({
       <button
         onClick={onEdit}
         aria-label="Edit run"
-        className="rounded px-1 text-xs text-emerald-700 hover:underline dark:text-emerald-300"
+        className="rounded px-1 text-xs text-emerald-300 hover:underline"
       >
         edit
       </button>
       <button
         onClick={() => removeRun(weekday, run.id)}
         aria-label="Delete run"
-        className="rounded px-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+        className="rounded px-1 text-red-500 hover:bg-red-950/40"
       >
         ✕
       </button>

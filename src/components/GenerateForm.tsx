@@ -67,7 +67,7 @@ export function GenerateForm({ isRegenerate, onDone }: GenerateFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {isRegenerate && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+        <p className="rounded-lg bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
           ⚠️ This replaces your current week. Anything you&apos;ve added or
           checked off will be lost.
         </p>
@@ -170,7 +170,7 @@ function SegmentedGroup<T extends string | number>({
               "rounded-lg border px-3 py-1.5 text-sm transition " +
               (selected
                 ? "border-pink-600 bg-pink-600 text-white"
-                : "border-neutral-300 hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-600")
+                : "border-slate-700 hover:border-slate-600")
             }
           >
             {opt.label}

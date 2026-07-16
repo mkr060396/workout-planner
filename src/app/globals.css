@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  /* Tell the browser to render NATIVE controls (select dropdowns, scrollbars,
-     checkboxes) in a light palette by default. The dark override below flips
-     this so the <select> popup matches our dark theme instead of showing a
-     white list with unreadable text. */
-  color-scheme: light;
+  --background: #020618;
+  --foreground: #ededed;
+  /* Single dark theme. Telling the browser the scheme is "dark" makes NATIVE
+     controls (select dropdowns, scrollbars, checkboxes) render dark too, so
+     e.g. a <select> popup gets a dark background with light text that matches
+     the rest of the UI instead of a white list with unreadable text. */
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -15,16 +15,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    /* Native controls now render dark → the select popup gets a dark
-       background with light text, matching the rest of the UI. */
-    color-scheme: dark;
-  }
 }
 
 body {

@@ -60,7 +60,7 @@ export function RunForm({ weekday, existing, onDone }: RunFormProps) {
                 "rounded-lg border px-3 py-1.5 text-sm transition " +
                 (type === opt.value
                   ? "border-emerald-600 bg-emerald-600 text-white"
-                  : "border-neutral-300 hover:border-neutral-400 dark:border-neutral-700")
+                  : "border-slate-700 hover:border-slate-600")
               }
             >
               {opt.label}
@@ -82,23 +82,8 @@ export function RunForm({ weekday, existing, onDone }: RunFormProps) {
           value={distance}
           onChange={(e) => setDistance(e.target.value)}
           placeholder="e.g. 5"
-          className="w-full rounded-lg border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700"
+          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2"
           autoFocus
-        />
-      </div>
-
-      {/* Note (optional) */}
-      <div>
-        <label htmlFor="run-note" className="mb-1.5 block text-sm font-medium">
-          Note <span className="text-neutral-400">(optional)</span>
-        </label>
-        <input
-          id="run-note"
-          type="text"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="e.g. easy shakeout"
-          className="w-full rounded-lg border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700"
         />
       </div>
 

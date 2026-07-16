@@ -143,7 +143,7 @@ export function Select({
         className={
           "flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition " +
           (triggerClassName ??
-            "border-neutral-300 hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-600")
+            "border-slate-700 bg-slate-800 hover:border-slate-600")
         }
       >
         <span className="truncate">{triggerLabel}</span>
@@ -155,7 +155,7 @@ export function Select({
           ref={listRef}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute z-50 mt-1 max-h-64 w-full min-w-max overflow-y-auto rounded-lg border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-800"
+          className="absolute z-50 max-h-64 w-full min-w-max overflow-y-auto rounded-lg border border-slate-700 bg-slate-800 py-1 shadow-lg"
         >
           {options.map((opt, idx) => {
             const showGroupHeader =
@@ -180,8 +180,8 @@ export function Select({
                     (isActive
                       ? "bg-pink-600 text-white" // keyboard/hover highlight
                       : isSelected
-                        ? "bg-pink-50 text-pink-700 dark:bg-pink-950/50 dark:text-pink-300"
-                        : "text-neutral-800 dark:text-neutral-200")
+                        ? "bg-pink-950/50 text-pink-300"
+                        : "text-neutral-200")
                   }
                 >
                   {opt.label}

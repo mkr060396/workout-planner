@@ -26,13 +26,10 @@ export const metadata: Metadata = {
 };
 
 // Colour of the mobile browser's status-bar area. Match it to the page
-// background (per colour scheme) so it blends in instead of showing a coloured
-// bar. These values mirror --background in globals.css.
+// background so it blends in instead of showing a coloured bar. This value
+// mirrors --background in globals.css (single dark theme).
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
-  ],
+  themeColor: "#020618",
 };
 
 export default function RootLayout({

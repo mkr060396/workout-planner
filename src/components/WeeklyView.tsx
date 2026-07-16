@@ -35,12 +35,12 @@ export function WeeklyView({ program }: { program: Program }) {
       {/* Header */}
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Your training week</h1>
-          <p className="mt-1 text-sm text-neutral-500">{summary}</p>
+          <h1 className="text-2xl font-bold">My training week</h1>
+          <p className="mt-1 text-sm text-neutral-400">{summary}</p>
         </div>
         <button
           onClick={() => setRegenOpen(true)}
-          className="rounded-xl border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+          className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium hover:bg-slate-800"
         >
           ↻ Regenerate
         </button>

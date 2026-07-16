@@ -49,7 +49,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
     >
       <div
         // Panel: stop click bubbling so clicks inside don't close it.
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-neutral-900"
+        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -60,7 +60,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+            className="rounded-lg p-1 text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100"
           >
             ✕
           </button>
