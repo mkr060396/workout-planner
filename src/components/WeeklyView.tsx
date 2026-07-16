@@ -41,7 +41,7 @@ export function WeeklyView({ program }: { program: Program }) {
         </div>
         <button
           onClick={() => setRegenOpen(true)}
-          className="rounded-xl border border-dashed border-slate-500 bg-slate-900 px-2 py-2 text-sm font-medium hover:bg-slate-800"
+          className="rounded-xl border border-dashed border-slate-400 bg-slate-900 px-2 py-2 text-sm font-medium hover:bg-slate-800 text-neutral-300"
         >
           ↻ Regenerate
         </button>

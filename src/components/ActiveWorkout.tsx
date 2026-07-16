@@ -110,7 +110,7 @@ export function ActiveWorkout() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-neutral-100"
+      className="fixed inset-0 z-50 flex flex-col bg-slate-900 text-neutral-100"
       role="dialog"
       aria-modal="true"
       aria-label={`Workout — ${WEEKDAY_LABELS[activeWorkout]}`}
@@ -162,7 +162,7 @@ export function ActiveWorkout() {
           />
         ) : (
           <div className="w-full max-w-sm">
-            <p className="text-sm uppercase tracking-wide text-neutral-500">
+            <p className="text-sm uppercase tracking-wide text-neutral-400">
               {current.category}
             </p>
             <h3 className="mt-1 text-3xl font-bold">{current.name}</h3>
@@ -179,7 +179,7 @@ export function ActiveWorkout() {
                     "flex h-9 w-9 items-center justify-center rounded-full border text-sm font-medium " +
                     (i < currentSetsDone
                       ? "border-pink-500 bg-pink-500 text-white"
-                      : "border-slate-700 text-neutral-500")
+                      : "border-slate-700 text-neutral-400")
                   }
                 >
                   {i + 1}
