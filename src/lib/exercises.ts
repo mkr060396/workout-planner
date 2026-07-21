@@ -79,14 +79,6 @@ export const EXERCISES: Exercise[] = [
     bodyRegion: "lower",
   },
   {
-    id: "glute-bridge",
-    name: "Glute Bridge",
-    category: "hinge",
-    muscleGroups: ["glutes", "hamstrings"],
-    equipment: ["bodyweight", "dumbbell", "kettlebell"],
-    bodyRegion: "lower",
-  },
-  {
     id: "nordic-curl",
     name: "Nordic Hamstring Curl",
     category: "hinge",
@@ -118,6 +110,73 @@ export const EXERCISES: Exercise[] = [
     category: "lunge",
     muscleGroups: ["quads", "glutes"],
     equipment: ["barbell", "dumbbell", "bodyweight", "kettlebell"],
+    bodyRegion: "lower",
+  },
+
+  // --- GLUTE (lower) --------------------------------------------------------
+  // Glute-dominant work. This whole category is new: the full-body day now
+  // spends a slot here (replacing the old "arms" accessory) and the Upper–Lower
+  // "lower" day gets a glute slot too, so legs/glutes are better represented.
+  //
+  // As with every category, there is at least one `bodyweight` option
+  // (glute-bridge / single-leg-glute-bridge / frog-pump), so a bodyweight-only
+  // program — and the kettlebell tier, which falls back to bodyweight — can
+  // always fill the glute slot.
+  {
+    id: "barbell-hip-thrust",
+    name: "Barbell Hip Thrust",
+    category: "glute",
+    muscleGroups: ["glutes", "hamstrings"],
+    equipment: ["barbell"],
+    bodyRegion: "lower",
+  },
+  {
+    id: "db-hip-thrust",
+    name: "Dumbbell Hip Thrust",
+    category: "glute",
+    muscleGroups: ["glutes", "hamstrings"],
+    // Also loadable with a kettlebell held on the hips, so it covers the KB tier.
+    equipment: ["dumbbell", "kettlebell"],
+    bodyRegion: "lower",
+  },
+  {
+    id: "machine-hip-thrust",
+    name: "Machine Hip Thrust",
+    category: "glute",
+    muscleGroups: ["glutes", "hamstrings"],
+    equipment: ["machine"],
+    bodyRegion: "lower",
+  },
+  {
+    id: "cable-kickback",
+    name: "Cable Glute Kickback",
+    category: "glute",
+    muscleGroups: ["glutes"],
+    equipment: ["machine"],
+    bodyRegion: "lower",
+  },
+  {
+    id: "glute-bridge",
+    name: "Glute Bridge",
+    category: "glute", // moved here from "hinge" — it's a glute-dominant move
+    muscleGroups: ["glutes", "hamstrings"],
+    equipment: ["bodyweight", "dumbbell", "kettlebell"],
+    bodyRegion: "lower",
+  },
+  {
+    id: "single-leg-glute-bridge",
+    name: "Single-Leg Glute Bridge",
+    category: "glute",
+    muscleGroups: ["glutes", "hamstrings"],
+    equipment: ["bodyweight"],
+    bodyRegion: "lower",
+  },
+  {
+    id: "frog-pump",
+    name: "Frog Pump",
+    category: "glute",
+    muscleGroups: ["glutes"],
+    equipment: ["bodyweight", "dumbbell"],
     bodyRegion: "lower",
   },
 

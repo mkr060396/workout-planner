@@ -184,6 +184,53 @@ describe("generateProgram — kettlebell", () => {
   });
 });
 
+describe("generateProgram — glute focus", () => {
+  // Every full-body day should now include a glute-category move (the slot that
+  // replaced the old arms accessory), across equipment tiers — including
+  // bodyweight and kettlebell, which must fall back to bodyweight glute work.
+  const tiers: Equipment[] = ["full-gym", "dumbbells", "bodyweight", "kettlebell"];
+
+  for (const equipment of tiers) {
+    it(`puts a glute move on every full-body day (${equipment})`, () => {
+      const p = generateProgram(
+        {
+          daysPerWeek: 3,
+          experience: "intermediate", // 5 exercises → reaches the 5th (glute) slot
+          equipment,
+          splitStyle: "full-body",
+        },
+        1,
+      );
+      for (const day of p.days.filter((d) => d.liftSession)) {
+        const hasGlute = day.liftSession!.exercises.some(
+          (e) => e.category === "glute",
+        );
+        expect(hasGlute).toBe(true);
+      }
+    });
+  }
+
+  it("puts a glute move on the Upper–Lower 'lower' day", () => {
+    const p = generateProgram(
+      {
+        daysPerWeek: 4, // upper, lower, upper, lower
+        experience: "intermediate",
+        equipment: "full-gym",
+        splitStyle: "upper-lower",
+      },
+      1,
+    );
+    const lowerDays = p.days.filter((d) => d.liftSession?.focus === "lower");
+    expect(lowerDays.length).toBeGreaterThan(0);
+    for (const day of lowerDays) {
+      const hasGlute = day.liftSession!.exercises.some(
+        (e) => e.category === "glute",
+      );
+      expect(hasGlute).toBe(true);
+    }
+  });
+});
+
 describe("generateProgram — seed behaviour", () => {
   const settings: ProgramSettings = {
     daysPerWeek: 4,

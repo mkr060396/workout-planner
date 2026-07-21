@@ -64,6 +64,7 @@ export type ExerciseCategory =
   | "squat"
   | "hinge"
   | "lunge"
+  | "glute" // glute-dominant work (hip thrusts, bridges, kickbacks)
   | "push-h" // horizontal push (bench, push-up)
   | "push-v" // vertical push (overhead press)
   | "pull-h" // horizontal pull (row)
