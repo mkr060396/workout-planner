@@ -49,25 +49,29 @@ const PLACEMENT: Record<number, Weekday[]> = {
 // first N slots, so the earliest slots are the most important compound lifts.
 const SLOTS: Record<LiftFocus, ExerciseCategory[][]> = {
   // Full-body: a lower squat + a lower hinge + an upper push + an upper pull +
-  // core, then an arms accessory for the 6th (advanced) slot.
+  // a glute movement + core. The 5th slot used to be an "arms" accessory, but
+  // full-body days came out upper-heavy (only squat + hinge were legs), so it's
+  // now a dedicated GLUTE slot — every full-body day gets a hip-thrust-type
+  // move, and intermediate/advanced weeks lean toward legs instead of arms.
   full: [
     ["squat"],
     ["hinge"],
     ["push-h", "push-v"],
     ["pull-h", "pull-v"],
+    ["glute"],
     ["core"],
-    ["arms"],
   ],
   // Upper: push + pull in both planes, then arms, then core (advanced extra).
   upper: [["push-h"], ["push-v"], ["pull-h"], ["pull-v"], ["arms"], ["core"]],
-  // Lower: squat + hinge + lunge + calf + core, then an extra leg movement.
+  // Lower: squat + hinge + glute + lunge + calf + core. The glute slot (3rd) is
+  // new, so hip thrusts / bridges show up on the Upper–Lower "lower" day too.
   lower: [
     ["squat"],
     ["hinge"],
+    ["glute"],
     ["lunge"],
     ["calf"],
     ["core"],
-    ["squat", "lunge"],
   ],
 };
 
