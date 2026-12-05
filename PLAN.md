@@ -1,82 +1,150 @@
-# Plan / TODO — Weekly Workout Planner
+# Plan / TODO — Workout Planner
 
-Running notes so we can pick up between sessions.
+Running notes so we can pick up between sessions. **One feature at a time:**
+own branch → merge → only then start the next. Ideas that aren't the current
+feature go in "Parking lot" at the bottom and stay there.
 
-## Status: v1 complete ✅
+**Core value:** fast generation. From a few inputs, a sensible, varied workout
+in seconds. If everything else fell away, that must stay excellent.
 
-All Definition-of-Done items from `prompt.md` are built and verified:
+Sizes: **S** = 1–2 evenings · **M** = 1–2 weeks of evenings · **L** = several weeks.
 
-- [x] Scaffold (Next.js App Router + TS + Tailwind v4)
-- [x] Exercise library (`src/lib/exercises.ts`, ~40 exercises, all categories × tiers)
-- [x] Pure generator (`src/lib/generator.ts`) + tests (all 90 input combos)
-- [x] Zustand store + localStorage persistence + hydration gate
-- [x] Weekly view (7-day grid) + empty-state CTA
-- [x] Check-off (lifts + runs)
-- [x] Targets + progress (lifts count, km from done runs; can exceed target)
-- [x] Runs (add/edit/delete, any day)
-- [x] Editing (swap / adjust sets-reps / add / remove / move session)
-- [x] Regenerate with a replace warning
-- [x] Input validation (generate disabled until all fields chosen)
-- [x] README + tests (`npm test` → 105 passing)
+---
 
-### Verified by
-`npm test` (137 pass) · `npx tsc --noEmit` · `npm run build` · `npm run lint` ·
-dev server returns 200 and renders the hydration placeholder + empty state.
+## Roadmap v2 (decided 2026-12-05)
 
-## Extension: Kettlebell mode ✅ (added after v1)
+| # | Feature | Size | Status |
+|---|---------|------|--------|
+| 1 | AI harness | S (time-boxed) | ✅ Done 2026-12-05 |
+| 2 | Single-day workout generation | S | ⬜ Next up |
+| 3 | Exercise library + custom exercises (local first) | M | ⬜ |
+| 4 | Design refresh | M (time-boxed) | ⬜ |
+| 5 | Backend + API + auth | L | ⬜ |
+| 6 | Chatbot that generates workouts (maybe) | M | ⬜ |
 
-- [x] "Kettlebell" as a 4th equipment level (KB + bodyweight; other tiers unchanged)
-- [x] Signature KB moves seeded (swing, one-arm swing, clean, snatch, high pull,
-      row, strict press, clean & press, floor press, get-up, windmill, carry)
-- [x] `loadType` on exercises → ballistic/grind/carry rep schemes via
-      `computeSetsReps()` (shared by generator + manual add/swap in the store)
-- [x] Tests: all 120 input combos valid; KB weeks only use KB/bodyweight; swings
-      get 15–20 reps
+Why this order: quick wins first (1–2), then the core generator change (3),
+design once every screen exists (4), then the backend that features 3 and 6
+actually need (5), and the chatbot last because it needs auth + a server-side
+API key (6). Building the library on localStorage first means storage is
+written twice — accepted, because `useProgramStore.ts` is the seam and the
+second time is small.
 
-## Extension: PWA / installable ✅
+### 1. AI harness — S, hard time-box: max 1 day
+Done when I can start feature 2 with it. Stop there.
 
-- [x] `src/app/manifest.ts` — installable web app (standalone, pink theme, dark bg)
-- [x] Placeholder icons: `public/icon-192.png`, `icon-512.png`,
-      `icon-512-maskable.png`, plus `src/app/icon.png` (favicon) &
-      `src/app/apple-icon.png` (iOS). **Swap these files with the real logo —
-      paths/manifest don't change.**
-- [x] `viewport.themeColor` + `appleWebApp` metadata in `layout.tsx`
-- Install: deploy (HTTPS) → iPhone Safari "Add to Home Screen" / Android Chrome
-  "Install". Offline-launch service worker NOT added yet (optional later).
+- [x] Port my own workflow as skills in `.claude/skills/<name>/SKILL.md`:
+      `/spec` → `/implement [learn]` → `/verify` → `/ship` (+ `/research`, `/retro`)
+- [x] Trim `AGENTS.md` to commands, conventions and gotchas (keep `CLAUDE.md` → `@AGENTS.md`)
+- [x] `Stop` hook in `.claude/settings.json` that runs `npx tsc --noEmit` + `npm test`
+      (smoke-tested: skips when `src/` is clean, blocks on a failing test, loop guard works)
+- [x] Optional: read-only `reviewer` (+ `researcher`) subagent in `.claude/agents/`
+- [x] Remove GSD (`.planning/` deleted 2026-12-05; useful bits moved into this file)
+- Moved to Parking lot: clean out one-off permissions in `.claude/settings.local.json`
 
-## Extension: Active workout (guided run-through) ✅
+### 2. Single-day workout generation — S
+- [ ] Export `generateSession(focus, settings, seed)` from `generator.ts`
+      (wraps the existing private `buildSession`; generator stays pure)
+- [ ] Tests: valid session for every input combination
+- [ ] "Today's workout" form (focus, equipment, experience) — standalone quick
+      workout, does NOT replace a day in the current week
+- [ ] Send the result straight into the existing `ActiveWorkout` mode
 
-Branch `feature/active-workout`. Do-the-workout mode, full-screen.
+### 3. Exercise library + custom exercises — M
+- [ ] Generator takes the library as a parameter:
+      `generateProgram(settings, seed, library)` instead of importing `EXERCISES`
+- [ ] Update tests to pass a fixed library
+- [ ] Library page: browse + filter by category / equipment / muscle
+- [ ] "Add exercise" form (name, category, equipment tags, bodyRegion,
+      loadType, muscleGroups) → custom exercises in the store (localStorage)
+- [ ] Custom exercises show up in generation + swap/add
+- [ ] Deleting a custom exercise doesn't break existing programs (today
+      `getExerciseById()` returns undefined for a missing id and swap silently no-ops)
+- [ ] Add a test that every category has at least one bodyweight exercise
+      (the rule is documented but not enforced — custom exercises make it matter)
+- [ ] Keep the rule: every category has a bodyweight option
+- [ ] Optional: seed more exercises from free-exercise-db (Unlicense) —
+      curate + map to our categories, don't import all 800
 
-- [x] `setsDone?: number` on `ExerciseInstance` (per-set progress; optional so
-      old persisted programs still load; persisted → workouts resume on reload)
-- [x] Store actions: `completeSet` / `undoSet` / `resetSessionProgress`
-      (auto-mark `liftSession.done` when every set is logged) + non-persisted UI
-      state `activeWorkout` / `startWorkout` / `endWorkout`
-- [x] `src/components/ActiveWorkout.tsx` — full-screen overlay: step through
-      exercises one at a time, tap "Done set", auto-advance, completion screen
-- [x] "Start / Resume / Review workout" button on lift days in `DayCard`
-- [x] Store tests for the new actions (all green)
-- No rest timer yet (deliberately parked — see below).
+### 4. Design refresh — M, time-boxed
+"Done" = tokens + the 3 main screens (week, quick workout, library). Ship that.
 
-## Nice-to-haves parked for later (from the brief)
+- [ ] One evening: pick a direction (moodboard / mockups)
+- [ ] Tokens in `globals.css` `@theme`: colours, type scale, radius, spacing
+- [ ] Restyle screen by screen
 
-Design already leaves room for these:
+### 5. Backend + API + auth — L
+Supersedes the old "keep the app local-only" decision (made July 2026 because a
+backend + auth felt too big then; features 3 and 6 now justify it).
 
-- [ ] Multi-week / progressive blocks — add a `weekInBlock` field; generator
-      scales weight/mileage over weeks.
-- [ ] Per-day split control (choose focus per day).
-- [ ] Real logging (actual weights/reps/distance, not just check-off).
-- [ ] History of past programs.
-- [ ] Auto-generated runs toward a mileage goal.
-- [ ] Rest timer between sets in the active-workout view (countdown after
-      "Done set"). Deferred from the guided run-through v1.
-- [ ] Accounts + cloud sync (swap the storage engine in `useProgramStore.ts`).
-- [ ] PWA install / month calendar view.
+- [ ] Neon Postgres + Drizzle: schema + migrations (programs, custom exercises, users)
+- [ ] Route Handlers with Zod validation
+- [ ] Better Auth (users stored in our own DB)
+- [ ] Swap the storage engine in `useProgramStore.ts`
+- [ ] Migrate existing localStorage data on first login
+- [ ] Surface save failures (today persist fails silently if localStorage is
+      unavailable or full)
+- [ ] Generator runs on the server unchanged
+
+### 6. Chatbot (maybe) — M
+The model never writes workouts as free text: it fills in parameters, the
+tested generator builds the workout.
+
+- [ ] AI SDK 7 + Claude (Haiku) in a Route Handler
+- [ ] `generateWorkout` tool with a Zod input schema → calls our generator
+- [ ] Login required, rate limit per user, token cap, spend limit in the
+      Anthropic Console, API key server-side only
+- [ ] Later: more tools (swap exercise, add custom exercise)
+
+---
+
+## Parking lot (not now)
+
+- Real logging (actual weight/reps per set) + workout history — the old
+  "Milestone 1", parked 2026-12-05. Revisit after #6.
+- Rest timer between sets in the active-workout view
+- Multi-week / progressive blocks (`weekInBlock`)
+- Per-day split control
+- Auto-generated runs toward a mileage goal
+- Month calendar view
+- Offline service worker for the PWA
+- Chore: clean out one-off permissions in `.claude/settings.local.json`
+  (gitignored, not blocking; good fit for a `/retro`)
+
+### Known tech debt (from the July codebase review)
+- Removing every exercise from a session leaves an empty lift day that can't be
+  completed — block removing the last one, or turn it into a rest day
+- `moveSession()` swaps with the target day's session rather than moving — rename
+  it or warn in the UI
+- Reps input has no length limit (`maxLength`) and can break the card layout
+- Exercise edits are identified by array index, not id
+- No component tests at all; `ActiveWorkout`'s step-through logic is the riskiest
+  untested part
+
+---
+
+## Done (history)
+
+### v1 ✅
+Scaffold (Next.js App Router + TS + Tailwind v4) · exercise library (~40) ·
+pure generator + tests · Zustand store + localStorage + hydration gate ·
+weekly view + empty state · check-off · targets + progress · runs ·
+editing (swap / adjust / add / remove / move) · regenerate with warning ·
+input validation · README.
+
+### Kettlebell mode ✅
+4th equipment level, signature KB moves, `loadType` → ballistic/grind/carry
+rep schemes via `computeSetsReps()`, tests for all 120 input combos.
+
+### PWA ✅
+`manifest.ts`, placeholder icons (swap the PNGs for a real logo — paths don't
+change), `viewport.themeColor` + `appleWebApp`. No offline service worker yet.
+
+### Active workout ✅
+Full-screen guided run-through, per-set progress (`setsDone`), resume after
+reload, auto-complete, store tests.
 
 ## Handy pointers
 
-- Generator rules & seed behaviour: `src/lib/generator.ts` (commented per rule).
-- Storage seam / hydration: `src/store/useProgramStore.ts`, gate in `app/page.tsx`.
-- Add/adjust exercises: edit `src/lib/exercises.ts` (keep a bodyweight option per
-  category so bodyweight-only programs stay valid).
+- Generator rules & seed behaviour: `src/lib/generator.ts`
+- Storage seam / hydration: `src/store/useProgramStore.ts`, gate in `app/page.tsx`
+- Exercises: `src/lib/exercises.ts` (keep a bodyweight option per category)
