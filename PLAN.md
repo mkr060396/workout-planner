@@ -16,8 +16,8 @@ Sizes: **S** = 1–2 evenings · **M** = 1–2 weeks of evenings · **L** = seve
 | # | Feature | Size | Status |
 |---|---------|------|--------|
 | 1 | AI harness | S (time-boxed) | ✅ Done 2026-12-05 |
-| 2 | Single-day workout generation | S | ⬜ Next up |
-| 3 | Exercise library + custom exercises (local first) | M | ⬜ |
+| 2 | Single-day workout generation | S | ✅ Done 2026-12-05 |
+| 3 | Exercise library + custom exercises (local first) | M | ⬜ Next up |
 | 4 | Design refresh | M (time-boxed) | ⬜ |
 | 5 | Backend + API + auth | L | ⬜ |
 | 6 | Chatbot that generates workouts (maybe) | M | ⬜ |
@@ -33,7 +33,7 @@ second time is small.
 Done when I can start feature 2 with it. Stop there.
 
 - [x] Port my own workflow as skills in `.claude/skills/<name>/SKILL.md`:
-      `/spec` → `/implement [learn]` → `/verify` → `/ship` (+ `/research`, `/retro`)
+      `/spec` → `/implement [learn]` → `/verify` → `/finish` (+ `/research`, `/retro`)
 - [x] Trim `AGENTS.md` to commands, conventions and gotchas (keep `CLAUDE.md` → `@AGENTS.md`)
 - [x] `Stop` hook in `.claude/settings.json` that runs `npx tsc --noEmit` + `npm test`
       (smoke-tested: skips when `src/` is clean, blocks on a failing test, loop guard works)
@@ -42,12 +42,15 @@ Done when I can start feature 2 with it. Stop there.
 - Moved to Parking lot: clean out one-off permissions in `.claude/settings.local.json`
 
 ### 2. Single-day workout generation — S
-- [ ] Export `generateSession(focus, settings, seed)` from `generator.ts`
+- [x] Export `generateSession(focus, settings, seed)` from `generator.ts`
       (wraps the existing private `buildSession`; generator stays pure)
-- [ ] Tests: valid session for every input combination
-- [ ] "Today's workout" form (focus, equipment, experience) — standalone quick
-      workout, does NOT replace a day in the current week
-- [ ] Send the result straight into the existing `ActiveWorkout` mode
+- [x] Tests: valid session for every input combination (36 combos + seed tests)
+- [x] "Quick workout" form (focus, equipment, experience) — standalone quick
+      workout, does NOT replace a day in the current week. Opens from the week
+      view and the empty state.
+- [x] Send the result straight into the existing `ActiveWorkout` mode
+      (+ resume after reload, "End workout" for quick workouts)
+- Spec + verify: `docs/features/02-single-day/`
 
 ### 3. Exercise library + custom exercises — M
 - [ ] Generator takes the library as a parameter:

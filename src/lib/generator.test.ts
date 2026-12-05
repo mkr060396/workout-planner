@@ -7,12 +7,13 @@
 // ---------------------------------------------------------------------------
 
 import { describe, expect, it } from "vitest";
-import { generateProgram } from "./generator";
+import { generateProgram, generateSession } from "./generator";
 import { getExerciseById, isAvailable } from "./exercises";
 import type {
   DaysPerWeek,
   Equipment,
   Experience,
+  LiftFocus,
   ProgramSettings,
   SplitStyle,
 } from "./types";
@@ -250,6 +251,85 @@ describe("generateProgram — seed behaviour", () => {
     const b = generateProgram(settings, 2);
     // Not asserting *every* pick differs, just that the week isn't identical.
     expect(exerciseIds(a)).not.toEqual(exerciseIds(b));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// generateSession: the standalone "quick workout" (feature 2).
+//
+// Same idea as the week tests above: brute-force EVERY input combination
+// (3 focuses × 3 experiences × 4 equipment = 36) and check each session is
+// valid. If someone later adds an exercise or changes a slot and a combo breaks,
+// this tells them exactly which one.
+// ---------------------------------------------------------------------------
+
+const FOCUSES: LiftFocus[] = ["full", "upper", "lower"];
+
+/** Exercises per session by experience; mirrors EXERCISE_COUNT in generator.ts. */
+const EXPECTED_COUNT: Record<Experience, number> = {
+  beginner: 4,
+  intermediate: 5,
+  advanced: 6,
+};
+
+describe("generateSession — robustness across all inputs", () => {
+  const combos: { focus: LiftFocus; experience: Experience; equipment: Equipment }[] = [];
+  for (const focus of FOCUSES)
+    for (const experience of EXPERIENCES)
+      for (const equipment of EQUIPMENTS)
+        combos.push({ focus, experience, equipment });
+
+  it("covers 36 input combinations", () => {
+    expect(combos.length).toBe(3 * 3 * 4);
+  });
+
+  for (const { focus, experience, equipment } of combos) {
+    it(`produces a valid session for ${focus} / ${experience} / ${equipment}`, () => {
+      const session = generateSession(focus, { experience, equipment }, 1);
+
+      // The session is what was asked for, and starts un-done.
+      expect(session.focus).toBe(focus);
+      expect(session.done).toBe(false);
+
+      // Right number of exercises for the experience level. Stricter than the
+      // week tests ("> 0"): a quick workout is the whole point, so a short
+      // session would be a real bug.
+      expect(session.exercises).toHaveLength(EXPECTED_COUNT[experience]);
+
+      for (const inst of session.exercises) {
+        // Exists in the library and is usable with the chosen equipment.
+        const libEx = getExerciseById(inst.exerciseId);
+        expect(libEx).toBeDefined();
+        expect(isAvailable(libEx!, equipment)).toBe(true);
+        // Sets/reps populated (they come from computeSetsReps()).
+        expect(inst.sets).toBeGreaterThan(0);
+        expect(inst.reps).toBeTruthy();
+      }
+
+      // No duplicate exercises in one session.
+      const ids = session.exercises.map((e) => e.exerciseId);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+  }
+});
+
+describe("generateSession — seed behaviour", () => {
+  const settings = { experience: "intermediate", equipment: "full-gym" } as const;
+
+  it("is deterministic for the same seed", () => {
+    const a = generateSession("full", settings, 42);
+    const b = generateSession("full", settings, 42);
+    expect(a.exercises.map((e) => e.exerciseId)).toEqual(
+      b.exercises.map((e) => e.exerciseId),
+    );
+  });
+
+  it("varies the picks for a different seed", () => {
+    const a = generateSession("full", settings, 1);
+    const b = generateSession("full", settings, 2);
+    expect(a.exercises.map((e) => e.exerciseId)).not.toEqual(
+      b.exercises.map((e) => e.exerciseId),
+    );
   });
 });
 

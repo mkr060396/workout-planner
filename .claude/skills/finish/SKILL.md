@@ -1,10 +1,10 @@
 ---
-name: ship
+name: finish
 description: Step 4 of the feature workflow. Updates PLAN.md, drafts the commit and PR, runs git/gh only after I approve, and logs a one-line harness note. Use after /verify is green.
 disable-model-invocation: true
 ---
 
-# Ship
+# Finish
 
 The PR is for me, not a reviewer: it gives a Vercel preview to test on my phone and a
 clean history on GitHub. Keep the description short.

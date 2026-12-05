@@ -7,6 +7,7 @@ import type {
   DaysPerWeek,
   Equipment,
   Experience,
+  LiftFocus,
   RunType,
   SplitStyle,
 } from "./types";
@@ -44,3 +45,13 @@ export const FOCUS_LABELS = {
   upper: "Upper",
   lower: "Lower",
 } as const;
+
+/**
+ * Focus choices for the quick-workout form. Built FROM `FOCUS_LABELS` so the
+ * form and the badge can never disagree on a label.
+ * `Object.entries` loses the key types (it returns plain strings), hence the
+ * cast back to `LiftFocus`.
+ */
+export const FOCUS_OPTIONS: { value: LiftFocus; label: string }[] = (
+  Object.entries(FOCUS_LABELS) as [LiftFocus, string][]
+).map(([value, label]) => ({ value, label }));

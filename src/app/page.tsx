@@ -18,6 +18,7 @@
 import { useProgramStore } from "@/store/useProgramStore";
 import { EmptyState } from "@/components/EmptyState";
 import { WeeklyView } from "@/components/WeeklyView";
+import { ActiveWorkout } from "@/components/ActiveWorkout";
 
 export default function Home() {
   const hasHydrated = useProgramStore((s) => s.hasHydrated);
@@ -33,5 +34,16 @@ export default function Home() {
   }
 
   // No program yet → the generate CTA. Otherwise → the weekly view.
-  return program ? <WeeklyView program={program} /> : <EmptyState />;
+  //
+  // <ActiveWorkout /> is the full-screen guided workout. It renders itself only
+  // when a workout is active (driven by the store), so it's safe to mount
+  // unconditionally. It lives HERE rather than inside WeeklyView so a quick
+  // workout can also be started from the empty state, when there's no week.
+  // The `<>…</>` is a Fragment: it groups two elements without adding a DOM node.
+  return (
+    <>
+      {program ? <WeeklyView program={program} /> : <EmptyState />}
+      <ActiveWorkout />
+    </>
+  );
 }

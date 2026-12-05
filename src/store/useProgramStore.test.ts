@@ -6,7 +6,7 @@
 // localStorage polyfill BEFORE importing the store.
 // ---------------------------------------------------------------------------
 
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 // --- Minimal in-memory localStorage so `persist` works under Node ---
 class MemStorage {
@@ -25,13 +25,25 @@ class MemStorage {
   }
 }
 
-beforeAll(() => {
-  // @ts-expect-error — assigning a stub onto the global for the test env.
-  globalThis.localStorage = new MemStorage();
-});
+// Two gotchas, both of which made Zustand SILENTLY skip persistence before
+// (so `useProgramStore.persist` was undefined and nothing was ever saved):
+//  1. Zustand v5's persist reads `window.localStorage`, not bare
+//     `localStorage`, and Node has no `window`. So we expose the SAME storage
+//     object both ways: Zustand writes via `window.localStorage`, and tests
+//     read it back via `localStorage`.
+//  2. It's installed at the TOP LEVEL, not in `beforeAll`: top-level module
+//     code (like the `await import` below) runs BEFORE any `beforeAll` hook,
+//     so the store would otherwise be created before the polyfill existed.
+const memStorage = new MemStorage();
+// @ts-expect-error — assigning a stub onto the global for the test env.
+globalThis.localStorage = memStorage;
+// @ts-expect-error — a minimal fake `window` with only what persist needs.
+globalThis.window = { localStorage: memStorage };
 
 // Import AFTER the polyfill is in place.
-const { useProgramStore } = await import("./useProgramStore");
+const { useProgramStore, selectCanResumeQuick } = await import(
+  "./useProgramStore"
+);
 import type { ProgramSettings, Weekday } from "@/lib/types";
 
 const SETTINGS: ProgramSettings = {
@@ -200,5 +212,181 @@ describe("store", () => {
   it("clear resets to the empty state", () => {
     useProgramStore.getState().clear();
     expect(useProgramStore.getState().program).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Quick workout (feature 2): a standalone session that lives next to the week.
+// ---------------------------------------------------------------------------
+
+describe("store — quick workout", () => {
+  const QUICK = { experience: "beginner", equipment: "bodyweight" } as const;
+
+  /** Convenience: current quick workout, asserting it exists. */
+  function quick() {
+    const q = useProgramStore.getState().quickWorkout;
+    if (!q) throw new Error("expected a quick workout");
+    return q;
+  }
+
+  beforeEach(() => {
+    useProgramStore.getState().generate(SETTINGS);
+    useProgramStore.setState({ quickWorkout: null, activeWorkout: null });
+  });
+
+  it("startQuickWorkout creates a session and opens it, leaving the week untouched", () => {
+    const weekBefore = prog(); // same object reference if nothing changed
+    useProgramStore.getState().startQuickWorkout("upper", QUICK);
+
+    expect(quick().focus).toBe("upper");
+    expect(quick().exercises.length).toBe(4); // beginner → 4
+    expect(useProgramStore.getState().activeWorkout).toBe("quick");
+    // `toBe` checks identity: the program object wasn't even replaced.
+    expect(useProgramStore.getState().program).toBe(weekBefore);
+  });
+
+  it("works with no week at all (from the landing page)", () => {
+    useProgramStore.getState().clear();
+    useProgramStore.getState().startQuickWorkout("full", QUICK);
+    expect(quick().exercises.length).toBeGreaterThan(0);
+    expect(useProgramStore.getState().program).toBeNull();
+  });
+
+  it("completeSet('quick') logs sets, caps, and auto-marks the session done", () => {
+    const s = useProgramStore.getState();
+    s.startQuickWorkout("lower", QUICK);
+    const weekBefore = prog();
+
+    // Over-log every exercise: each must cap at its own target.
+    quick().exercises.forEach((ex, i) => {
+      for (let n = 0; n < ex.sets + 2; n++) s.completeSet("quick", i);
+    });
+    expect(quick().exercises.every((ex) => ex.setsDone === ex.sets)).toBe(true);
+    expect(quick().done).toBe(true);
+    // Progress went to the quick workout, not into the week.
+    expect(useProgramStore.getState().program).toBe(weekBefore);
+  });
+
+  it("undoSet / resetSessionProgress work on the quick workout", () => {
+    const s = useProgramStore.getState();
+    s.startQuickWorkout("full", QUICK);
+    s.completeSet("quick", 0);
+    s.completeSet("quick", 0);
+    s.undoSet("quick", 0);
+    expect(quick().exercises[0].setsDone).toBe(1);
+
+    s.resetSessionProgress("quick");
+    expect(quick().exercises.every((ex) => (ex.setsDone ?? 0) === 0)).toBe(true);
+    expect(quick().done).toBe(false);
+  });
+
+  it("progress on a week day doesn't leak into the quick workout", () => {
+    // The reverse direction of the test above: logging a set on a WEEKDAY
+    // target must leave the quick workout exactly as it was.
+    const s = useProgramStore.getState();
+    s.startQuickWorkout("full", QUICK);
+    const quickBefore = quick();
+
+    s.completeSet(firstLiftDay(), 0);
+
+    expect(useProgramStore.getState().quickWorkout).toBe(quickBefore); // same object
+  });
+
+  it("clear() empties the week but keeps an unfinished quick workout", () => {
+    const s = useProgramStore.getState();
+    s.startQuickWorkout("upper", QUICK);
+    s.clear();
+    expect(useProgramStore.getState().program).toBeNull();
+    expect(useProgramStore.getState().quickWorkout).not.toBeNull();
+  });
+
+  it("discardQuickWorkout deletes it and closes the overlay", () => {
+    const s = useProgramStore.getState();
+    s.startQuickWorkout("full", QUICK);
+    s.completeSet("quick", 0);
+    const weekBefore = prog();
+
+    s.discardQuickWorkout();
+
+    expect(useProgramStore.getState().quickWorkout).toBeNull();
+    expect(useProgramStore.getState().activeWorkout).toBeNull();
+    expect(useProgramStore.getState().program).toBe(weekBefore); // week untouched
+  });
+
+  it("discardQuickWorkout leaves an open WEEK workout open", () => {
+    const s = useProgramStore.getState();
+    s.startQuickWorkout("full", QUICK);
+    const wd = firstLiftDay();
+    s.startWorkout(wd);
+    s.discardQuickWorkout();
+    expect(useProgramStore.getState().activeWorkout).toBe(wd);
+  });
+
+  it("selectCanResumeQuick: only true for an unfinished quick workout", () => {
+    const can = () => selectCanResumeQuick(useProgramStore.getState());
+    const s = useProgramStore.getState();
+
+    expect(can()).toBe(false); // none yet
+
+    s.startQuickWorkout("upper", QUICK);
+    expect(can()).toBe(true); // started, nothing logged
+
+    // Finish every set → done → nothing left to resume.
+    quick().exercises.forEach((ex, i) => {
+      for (let n = 0; n < ex.sets; n++) s.completeSet("quick", i);
+    });
+    expect(can()).toBe(false);
+  });
+
+  it("restarting a completed quick workout makes it resumable again", () => {
+    const s = useProgramStore.getState();
+    s.startQuickWorkout("lower", QUICK);
+    quick().exercises.forEach((ex, i) => {
+      for (let n = 0; n < ex.sets; n++) s.completeSet("quick", i);
+    });
+    expect(selectCanResumeQuick(useProgramStore.getState())).toBe(false); // done
+
+    // "Restart workout" on the completion screen calls this.
+    s.resetSessionProgress("quick");
+    expect(selectCanResumeQuick(useProgramStore.getState())).toBe(true);
+  });
+
+  it("discardQuickWorkout with nothing saved is a harmless no-op", () => {
+    const weekBefore = prog();
+    useProgramStore.getState().discardQuickWorkout();
+    expect(useProgramStore.getState().quickWorkout).toBeNull();
+    expect(useProgramStore.getState().activeWorkout).toBeNull();
+    expect(useProgramStore.getState().program).toBe(weekBefore);
+  });
+
+  it("set actions on 'quick' are a no-op when there's no quick workout", () => {
+    const s = useProgramStore.getState();
+    s.completeSet("quick", 0);
+    expect(useProgramStore.getState().quickWorkout).toBeNull();
+  });
+
+  it("persists the quick workout so it can be resumed after a reload", () => {
+    useProgramStore.getState().startQuickWorkout("upper", QUICK);
+    const saved = JSON.parse(localStorage.getItem("workout-planner-v1")!);
+    expect(saved.state.quickWorkout.focus).toBe("upper");
+    // activeWorkout is UI state and must NOT be saved.
+    expect(saved.state.activeWorkout).toBeUndefined();
+  });
+
+  it("loads data saved before this feature (no quickWorkout key) as null", async () => {
+    // Start from a clean in-memory state, like a fresh page load. (Done FIRST:
+    // setState makes persist write to storage, which would overwrite the
+    // fake old save below.)
+    useProgramStore.setState({ quickWorkout: null });
+
+    // Simulate an old save: the shape persist wrote before feature 2 existed.
+    const oldSave = { state: { program: prog() }, version: 0 };
+    localStorage.setItem("workout-planner-v1", JSON.stringify(oldSave));
+
+    // Re-read from storage, like a page reload does.
+    await useProgramStore.persist.rehydrate();
+
+    expect(useProgramStore.getState().quickWorkout).toBeNull();
+    expect(useProgramStore.getState().program?.id).toBe(oldSave.state.program.id);
   });
 });

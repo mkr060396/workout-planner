@@ -29,7 +29,7 @@ One feature at a time, each on its own branch. Skills in `.claude/skills/`:
 1. `/spec <feature>` — spec + recommended mode, one approval
 2. `/implement [learn]` — build it (`learn` = the user writes the key parts)
 3. `/verify` — checks, done-criteria with evidence, `reviewer` agent
-4. `/ship` — update PLAN.md, draft commit + PR (the user approves git)
+4. `/finish` — update PLAN.md, draft commit + PR (the user approves git)
 
 Anytime: `/research <topic>` before a new library/pattern. Every few features:
 `/retro`. A Stop hook runs `tsc` + tests when `src/` has changed.

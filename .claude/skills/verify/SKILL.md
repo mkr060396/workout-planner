@@ -20,4 +20,4 @@ Be strict: this, plus the reviewer, is the only review this code gets.
 6. Write all of the above to `verify.md` in the feature folder.
 7. If anything is red, ❌ or a "must fix" from the reviewer, list it and suggest going
    back to `/implement`. Never call the feature done while a check fails. If everything
-   is green, say the next step is `/ship`.
+   is green, say the next step is `/finish`.
