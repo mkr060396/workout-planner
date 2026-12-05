@@ -33,7 +33,7 @@ second time is small.
 Done when I can start feature 2 with it. Stop there.
 
 - [x] Port my own workflow as skills in `.claude/skills/<name>/SKILL.md`:
-      `/spec` → `/implement [learn]` → `/verify` → `/ship` (+ `/research`, `/retro`)
+      `/spec` → `/implement [learn]` → `/verify` → `/finish` (+ `/research`, `/retro`)
 - [x] Trim `AGENTS.md` to commands, conventions and gotchas (keep `CLAUDE.md` → `@AGENTS.md`)
 - [x] `Stop` hook in `.claude/settings.json` that runs `npx tsc --noEmit` + `npm test`
       (smoke-tested: skips when `src/` is clean, blocks on a failing test, loop guard works)

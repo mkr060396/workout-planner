@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Retro
 
-Not after every feature: only every ~3 features, or when `/ship` suggests it.
+Not after every feature: only every ~3 features, or when `/finish` suggests it.
 Keep it to five minutes of reading.
 
 1. Read `docs/harness-notes.md` (the entries since the last "— retro" line) and the
