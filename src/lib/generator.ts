@@ -90,6 +90,19 @@ const FOCUS_REGION: Record<LiftFocus, BodyRegion | null> = {
 };
 
 /**
+ * The subset of settings a SINGLE session actually needs. A session only cares
+ * about who's training (experience → exercise count + sets/reps) and what they
+ * have (equipment → which moves are allowed). `daysPerWeek` and `splitStyle`
+ * are week-level concerns, so they're deliberately left out.
+ *
+ * `Pick<T, K>` is a built-in TypeScript helper that makes a new type with only
+ * the listed keys of T. A full `ProgramSettings` still fits wherever a
+ * `SessionSettings` is expected (it has those keys, plus extras), so
+ * `generateProgram` can keep passing its settings straight through.
+ */
+export type SessionSettings = Pick<ProgramSettings, "experience" | "equipment">;
+
+/**
  * Special sets/reps for non-standard load types (kettlebell ballistics etc.).
  * Sets scale a little with experience; reps are fixed to the movement's nature.
  * A "/ side" or "m" suffix in the reps string is just displayed as-is.
@@ -175,7 +188,7 @@ function toInstance(
 function pickForSlot(
   categories: ExerciseCategory[],
   focus: LiftFocus,
-  settings: ProgramSettings,
+  settings: SessionSettings,
   usedIds: Set<string>,
   rotation: number,
 ): Exercise | undefined {
@@ -212,7 +225,7 @@ function pickForSlot(
 /** Build one lift session for a given focus. */
 function buildSession(
   focus: LiftFocus,
-  settings: ProgramSettings,
+  settings: SessionSettings,
   dayIndex: number,
   seed: number,
 ): LiftSession {
@@ -242,6 +255,31 @@ function buildSession(
   }
 
   return { focus, exercises, done: false };
+}
+
+/**
+ * Generate ONE standalone lift session: the "quick workout" (feature 2).
+ *
+ * This is a thin public wrapper around the private `buildSession`, so a quick
+ * workout follows exactly the same rules as a day in the week: same slots per
+ * focus, same exercise count per experience, same equipment filtering +
+ * fallback, and sets/reps from `computeSetsReps()`. No new rules means nothing
+ * new to keep in sync.
+ *
+ * `dayIndex` is fixed at 0: it only exists so different days in a WEEK pick
+ * different exercises. For a single session the seed alone gives the variety
+ * (the store passes `Date.now()`).
+ *
+ * @param focus    full-body, upper or lower
+ * @param settings experience + equipment (week-level settings aren't needed)
+ * @param seed     rotation seed; same seed ⇒ same session (default 0)
+ */
+export function generateSession(
+  focus: LiftFocus,
+  settings: SessionSettings,
+  seed = 0,
+): LiftSession {
+  return buildSession(focus, settings, 0, seed);
 }
 
 /**

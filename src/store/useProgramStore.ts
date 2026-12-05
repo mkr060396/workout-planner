@@ -19,10 +19,17 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { computeSetsReps, generateProgram } from "@/lib/generator";
+import {
+  computeSetsReps,
+  generateProgram,
+  generateSession,
+  type SessionSettings,
+} from "@/lib/generator";
 import type {
   Day,
   ExerciseInstance,
+  LiftFocus,
+  LiftSession,
   Program,
   ProgramSettings,
   Run,
@@ -46,30 +53,68 @@ function updateDay(
 }
 
 /**
- * Update one exercise in a day's lift session, then recompute the session's
- * `done` flag from its exercises. A session counts as done once EVERY exercise
- * has all of its sets logged — so finishing the last set of the guided workout
- * automatically ticks the same "Lift done" state the week view already uses.
+ * Which session the guided workout is running:
+ *  - a `Weekday` → that day's lift session inside the week (`program`)
+ *  - `"quick"`   → the standalone quick workout (`quickWorkout`)
+ *
+ * This is a UNION type: a value is either one of the seven weekday strings or
+ * the literal string "quick". Because every `Weekday` is still a valid
+ * `WorkoutTarget`, existing callers like `DayCard` (which pass a weekday) keep
+ * compiling without any change.
  */
-function updateSessionExercise(
-  program: Program,
-  weekday: Weekday,
+export type WorkoutTarget = Weekday | "quick";
+
+/**
+ * Update one exercise in a session, then recompute the session's `done` flag
+ * from its exercises. A session counts as done once EVERY exercise has all of
+ * its sets logged, so finishing the last set of the guided workout
+ * automatically ticks the same "Lift done" state the week view already uses.
+ *
+ * Works on a bare `LiftSession` (not a program), so the same logic serves both
+ * a day in the week and the quick workout.
+ */
+function updateExerciseInSession(
+  session: LiftSession,
   index: number,
   fn: (ex: ExerciseInstance) => ExerciseInstance,
-): Program {
-  return updateDay(program, weekday, (day) => {
-    if (!day.liftSession) return day;
-    const exercises = day.liftSession.exercises.map((ex, i) =>
-      i === index ? fn(ex) : ex,
-    );
-    const allDone =
-      exercises.length > 0 &&
-      exercises.every((ex) => (ex.setsDone ?? 0) >= ex.sets);
-    return {
-      ...day,
-      liftSession: { ...day.liftSession, exercises, done: allDone },
-    };
-  });
+): LiftSession {
+  const exercises = session.exercises.map((ex, i) =>
+    i === index ? fn(ex) : ex,
+  );
+  const allDone =
+    exercises.length > 0 &&
+    exercises.every((ex) => (ex.setsDone ?? 0) >= ex.sets);
+  return { ...session, exercises, done: allDone };
+}
+
+/**
+ * The ROUTING helper: apply `fn` to whichever session `target` points at, and
+ * return the bit of state that changed (a "partial" state for Zustand's `set`).
+ *
+ * This is the one place that knows where each kind of session lives. The
+ * guided-workout actions (completeSet / undoSet / resetSessionProgress) just
+ * say *what* to change and let this decide *where*, so they don't each need an
+ * `if (target === "quick")` branch.
+ *
+ * Returning `{}` means "nothing to change" (e.g. no session there), and Zustand
+ * treats that as a no-op.
+ */
+function updateTargetSession(
+  state: Pick<ProgramState, "program" | "quickWorkout">,
+  target: WorkoutTarget,
+  fn: (session: LiftSession) => LiftSession,
+): Partial<ProgramState> {
+  if (target === "quick") {
+    // Inside this branch TypeScript knows target is "quick" (type narrowing).
+    return state.quickWorkout ? { quickWorkout: fn(state.quickWorkout) } : {};
+  }
+  // …and here it knows target is a Weekday.
+  if (!state.program) return {};
+  return {
+    program: updateDay(state.program, target, (day) =>
+      day.liftSession ? { ...day, liftSession: fn(day.liftSession) } : day,
+    ),
+  };
 }
 
 /** Generate a client-side unique id (used for runs). */
@@ -92,12 +137,25 @@ interface ProgramState {
   setHasHydrated: (value: boolean) => void;
 
   /**
-   * UI-only: which day's guided workout is open full-screen, or null.
-   * This is transient navigation state, NOT part of the saved program, so it
-   * is deliberately excluded from `partialize` (it resets on reload).
+   * The standalone "quick workout" (feature 2), or null if none yet.
+   * Lives OUTSIDE `program` on purpose: it never changes the week and doesn't
+   * count toward weekly targets. Persisted (see `partialize`) so a half-done
+   * quick workout can be resumed after a reload. One slot: the next quick
+   * workout replaces it.
    */
-  activeWorkout: Weekday | null;
-  startWorkout: (weekday: Weekday) => void;
+  quickWorkout: LiftSession | null;
+  /** Generate a quick workout and open it straight in the guided view. */
+  startQuickWorkout: (focus: LiftFocus, settings: SessionSettings) => void;
+  /** "End workout": throw the quick workout away (and close it if open). */
+  discardQuickWorkout: () => void;
+
+  /**
+   * UI-only: which guided workout is open full-screen (a weekday or "quick"),
+   * or null. This is transient navigation state, NOT saved data, so it's
+   * deliberately excluded from `partialize` (it resets on reload).
+   */
+  activeWorkout: WorkoutTarget | null;
+  startWorkout: (target: WorkoutTarget) => void;
   endWorkout: () => void;
 
   // -- Program lifecycle --
@@ -110,11 +168,11 @@ interface ProgramState {
 
   // -- Guided workout (per-set progress) --
   /** Mark one more set of an exercise complete (caps at its `sets`). */
-  completeSet: (weekday: Weekday, index: number) => void;
+  completeSet: (target: WorkoutTarget, index: number) => void;
   /** Undo the last completed set of an exercise (floors at 0). */
-  undoSet: (weekday: Weekday, index: number) => void;
+  undoSet: (target: WorkoutTarget, index: number) => void;
   /** Clear all set-progress for a session's exercises (restart the workout). */
-  resetSessionProgress: (weekday: Weekday) => void;
+  resetSessionProgress: (target: WorkoutTarget) => void;
 
   // -- Runs --
   addRun: (
@@ -142,6 +200,20 @@ interface ProgramState {
   moveSession: (from: Weekday, to: Weekday) => void;
 }
 
+// --- Selectors --------------------------------------------------------------
+
+/**
+ * Is there an unfinished quick workout to resume?
+ *
+ * A SELECTOR is a plain function that reads something from the store's state.
+ * Components use it as `useProgramStore(selectCanResumeQuick)`, and Zustand
+ * re-renders them only when its result changes (here: true ↔ false).
+ * Defining it once means the week header and the landing page can't disagree
+ * on when to show "Resume" instead of "Quick workout".
+ */
+export const selectCanResumeQuick = (state: ProgramState): boolean =>
+  state.quickWorkout !== null && !state.quickWorkout.done;
+
 // --- Store implementation ---------------------------------------------------
 
 export const useProgramStore = create<ProgramState>()(
@@ -151,8 +223,26 @@ export const useProgramStore = create<ProgramState>()(
       hasHydrated: false,
       setHasHydrated: (value) => set({ hasHydrated: value }),
 
+      quickWorkout: null,
+      startQuickWorkout: (focus, settings) =>
+        // Same fresh-seed trick as `generate`: every quick workout differs.
+        // One `set` call updates both fields at once, so the overlay opens
+        // with the new session already in place.
+        set({
+          quickWorkout: generateSession(focus, settings, Date.now()),
+          activeWorkout: "quick",
+        }),
+      discardQuickWorkout: () =>
+        set((state) => ({
+          quickWorkout: null,
+          // Close the overlay only if it's showing the quick workout. A week
+          // workout that happens to be open is none of this action's business.
+          activeWorkout:
+            state.activeWorkout === "quick" ? null : state.activeWorkout,
+        })),
+
       activeWorkout: null,
-      startWorkout: (weekday) => set({ activeWorkout: weekday }),
+      startWorkout: (target) => set({ activeWorkout: target }),
       endWorkout: () => set({ activeWorkout: null }),
 
       generate: (settings) => {
@@ -162,6 +252,9 @@ export const useProgramStore = create<ProgramState>()(
         set({ program: generateProgram(settings, seed) });
       },
 
+      // Clears the WEEK only. `quickWorkout` is deliberately left alone: it
+      // lives next to the week, not inside it, so an unfinished quick workout
+      // can still be resumed from the empty state.
       clear: () => set({ program: null }),
 
       toggleLiftDone: (weekday) =>
@@ -195,58 +288,44 @@ export const useProgramStore = create<ProgramState>()(
           };
         }),
 
-      completeSet: (weekday, index) =>
-        set((state) => {
-          if (!state.program) return state;
-          return {
-            program: updateSessionExercise(
-              state.program,
-              weekday,
-              index,
-              (ex) => {
-                // +1 set, capped at the exercise's target. `done` mirrors
-                // "all sets logged" so it stays in sync with the week view.
-                const setsDone = Math.min((ex.setsDone ?? 0) + 1, ex.sets);
-                return { ...ex, setsDone, done: setsDone >= ex.sets };
-              },
-            ),
-          };
-        }),
+      // The three guided-workout actions below only describe WHAT changes in a
+      // session; `updateTargetSession` decides WHERE (a week day or the quick
+      // workout). That's why they work for both without any branching.
 
-      undoSet: (weekday, index) =>
-        set((state) => {
-          if (!state.program) return state;
-          return {
-            program: updateSessionExercise(
-              state.program,
-              weekday,
-              index,
-              (ex) => {
-                const setsDone = Math.max((ex.setsDone ?? 0) - 1, 0);
-                return { ...ex, setsDone, done: setsDone >= ex.sets };
-              },
-            ),
-          };
-        }),
-
-      resetSessionProgress: (weekday) =>
-        set((state) => {
-          if (!state.program) return state;
-          return {
-            program: updateDay(state.program, weekday, (day) => {
-              if (!day.liftSession) return day;
-              const exercises = day.liftSession.exercises.map((ex) => ({
-                ...ex,
-                setsDone: 0,
-                done: false,
-              }));
-              return {
-                ...day,
-                liftSession: { ...day.liftSession, exercises, done: false },
-              };
+      completeSet: (target, index) =>
+        set((state) =>
+          updateTargetSession(state, target, (session) =>
+            updateExerciseInSession(session, index, (ex) => {
+              // +1 set, capped at the exercise's target. `done` mirrors
+              // "all sets logged" so it stays in sync with the week view.
+              const setsDone = Math.min((ex.setsDone ?? 0) + 1, ex.sets);
+              return { ...ex, setsDone, done: setsDone >= ex.sets };
             }),
-          };
-        }),
+          ),
+        ),
+
+      undoSet: (target, index) =>
+        set((state) =>
+          updateTargetSession(state, target, (session) =>
+            updateExerciseInSession(session, index, (ex) => {
+              const setsDone = Math.max((ex.setsDone ?? 0) - 1, 0);
+              return { ...ex, setsDone, done: setsDone >= ex.sets };
+            }),
+          ),
+        ),
+
+      resetSessionProgress: (target) =>
+        set((state) =>
+          updateTargetSession(state, target, (session) => ({
+            ...session,
+            exercises: session.exercises.map((ex) => ({
+              ...ex,
+              setsDone: 0,
+              done: false,
+            })),
+            done: false,
+          })),
+        ),
 
       addRun: (weekday, run) =>
         set((state) => {
@@ -435,8 +514,17 @@ export const useProgramStore = create<ProgramState>()(
     }),
     {
       name: "workout-planner-v1", // localStorage key
-      // Only persist the program itself — hydration flags are runtime-only.
-      partialize: (state) => ({ program: state.program }),
+      // Persist only real data: the program and the quick workout. Hydration
+      // flags and `activeWorkout` are runtime-only.
+      //
+      // Back-compat: data saved before feature 2 has no `quickWorkout` key.
+      // On load, persist MERGES the saved object over the initial state, so a
+      // missing key simply keeps its initial value (`null`). No migration
+      // needed, and the storage key below must stay the same.
+      partialize: (state) => ({
+        program: state.program,
+        quickWorkout: state.quickWorkout,
+      }),
       // Called after rehydration finishes on the client.
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

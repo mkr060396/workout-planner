@@ -24,6 +24,14 @@ if (payload.stop_hook_active) process.exit(0);
 const changed = execSync("git status --porcelain -- src", { encoding: "utf8" });
 if (!changed.trim()) process.exit(0);
 
+// Windows gotcha: Claude Code can start this hook with a LOWERCASE drive
+// letter as the working directory ("c:\Users\..."). Vitest then loads itself
+// twice (once per spelling of the path), and every test file crashes with
+// "Cannot read properties of undefined (reading 'config')". Normalising the
+// drive letter to uppercase ("C:\") avoids it. A no-op on macOS/Linux, where
+// paths don't start with a drive letter.
+const cwd = process.cwd().replace(/^[a-z]:/, (d) => d.toUpperCase());
+
 const checks = [
   ["Type check", "npx tsc --noEmit"],
   ["Tests", "npx vitest run"],
@@ -31,7 +39,7 @@ const checks = [
 
 for (const [label, command] of checks) {
   try {
-    execSync(command, { stdio: "pipe", encoding: "utf8" });
+    execSync(command, { cwd, stdio: "pipe", encoding: "utf8" });
   } catch (error) {
     // Keep the output short: Claude only needs the end of it to find the problem.
     const output = `${error.stdout ?? ""}${error.stderr ?? ""}`.trim();

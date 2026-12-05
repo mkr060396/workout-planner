@@ -121,8 +121,10 @@ export function GenerateForm({ isRegenerate, onDone }: GenerateFormProps) {
 }
 
 // --- Small presentational helpers -------------------------------------------
+// Exported so the quick-workout form (QuickWorkoutForm.tsx) uses the exact same
+// controls. If a third form ever needs them, move them to their own file.
 
-function Field({
+export function Field({
   label,
   hint,
   children,
@@ -148,7 +150,7 @@ function Field({
  * A row of mutually-exclusive pill buttons (a simple segmented control).
  * Generic over the value type so it works for numbers and string unions alike.
  */
-function SegmentedGroup<T extends string | number>({
+export function SegmentedGroup<T extends string | number>({
   options,
   value,
   onChange,
